@@ -13,9 +13,8 @@
  *   limitations under the License.
  */
 
-import createRe2Module = require('../wasm/re2.cjs');
+import wasm = require('../wasm/re2.cjs');
 
-const wasm = createRe2Module();
 const encoder = new TextEncoder();
 const finalizers = new FinalizationRegistry<number>(pointer => {
   wasm._re2_delete(pointer);

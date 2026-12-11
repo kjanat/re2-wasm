@@ -20,5 +20,5 @@ interface Re2Module {
   ): number;
 }
 
-declare function createRe2Module(): Re2Module;
-export = createRe2Module;
+declare const wasm: Re2Module;
+export = wasm;

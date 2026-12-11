@@ -35,8 +35,8 @@ add_executable(re2_wasm wrap/re2_wrap.cc)
 target_link_libraries(re2_wasm PRIVATE re2::re2)
 target_link_options(re2_wasm PRIVATE
   --no-entry
-  -sMODULARIZE=1
-  -sEXPORT_NAME=createRe2Module
+  # Emscripten's modularized factory is async even with synchronous WASM loading.
+  -sMODULARIZE=0
   -sENVIRONMENT=node
   -sWASM_ASYNC_COMPILATION=0
   -sALLOW_MEMORY_GROWTH=1
