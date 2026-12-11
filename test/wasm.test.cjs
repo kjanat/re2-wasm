@@ -1,0 +1,49 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { RE2 } = require('re2-wasm');
+
+test('reports UTF-16 indexes and preserves captures after astral characters', () => {
+  const re = new RE2('(?<letter>a)(?<optional>b)?', 'gu');
+  const input = '😀a😀ab';
+  const first = re.exec(input);
+  assert.equal(first.index, 2);
+  assert.equal(first.groups.letter, 'a');
+  assert.equal(first[2], undefined);
+  assert.equal(re.lastIndex, 3);
+  const second = re.exec(input);
+  assert.equal(second.index, 5);
+  assert.equal(second.groups.optional, 'b');
+  assert.equal(re.lastIndex, 7);
+  assert.equal(re.exec(input), null);
+  assert.equal(re.lastIndex, 0);
+});
+
+test('advances by a Unicode code point after zero-width matches', () => {
+  const input = '😀a';
+  const re = new RE2('(?:)', 'gu');
+  assert.deepEqual(input.match(re), ['', '', '']);
+  assert.deepEqual([...input.matchAll(re)].map(match => match.index), [0, 2, 3]);
+  assert.equal(input.replace(re, '|'), '|😀|a|');
+  assert.deepEqual(input.split(re), ['😀', 'a']);
+});
+
+test('refreshes the cached input when another pattern uses the module', () => {
+  const re = new RE2('(?<letter>a)', 'gu');
+  const other = new RE2('z', 'u');
+  const input = '😀a a';
+  assert.equal(re.exec(input).index, 2);
+  assert.equal(other.test('z'.repeat(128 * 1024)), true);
+  assert.equal(re.exec(input).index, 4);
+  assert.equal(input.replace(re, () => (other.test('z') ? 'b' : 'x')), '😀b b');
+});
+
+test('handles invalid and out-of-range sticky lastIndex values', () => {
+  const re = new RE2('a', 'uy');
+  re.lastIndex = 100;
+  assert.equal(re.test('a'), false);
+  assert.equal(re.lastIndex, 0);
+  re.lastIndex = -1;
+  assert.equal(re.test('a'), true);
+  re.lastIndex = 1;
+  assert.equal(re.exec('ba').index, 1);
+});

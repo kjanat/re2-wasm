@@ -1,14 +1,19 @@
 {
-  "extends": "./node_modules/gts/tsconfig-google.json",
   "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
     "rootDir": ".",
     "outDir": "build",
-    "lib": ["es2017"],
-    "target": "es2017",
-    "moduleResolution": "node"
+    "strict": true,
+    "declaration": true,
+    "sourceMap": true
   },
   "include": [
-    "src/**/*.ts",
-    "test/**/*.ts"
+    "src/**/*",
+    "wasm/*.d.cts"
   ]
 }

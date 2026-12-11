@@ -248,3 +248,26 @@ console.log('re2_res : ' + re2_res); // prints: re2_res : abc,a,b,c
 ## License
 
 Apache 2.0
+
+## Building from source
+
+Use Node.js 22 or newer, CMake 3.24 or newer, Ninja, and the Emscripten
+version pinned in [CI](.github/workflows/test.yml). Activate the SDK before
+running these commands:
+
+```sh
+npm install --ignore-scripts
+npm run build
+npm test
+npm pack
+```
+
+CMake fetches the pinned RE2 and Abseil releases and builds an optimized
+WebAssembly module. The npm tarball includes the compiled module and
+its licenses, with CommonJS and ESM entry points. Installing the tarball
+requires no compiler. The constructor remains synchronous.
+
+The binding reuses one UTF-8 input buffer across calls in the same
+module instance. Repeated `exec()` calls against the same file reuse the
+uploaded bytes, and capture offsets are converted back to JavaScript's
+UTF-16 indexing.
