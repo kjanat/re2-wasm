@@ -13,8 +13,7 @@
  *   limitations under the License.
  */
 
-// eslint-disable-next-line node/no-unpublished-import
-import {WrappedRE2, InternalMatchResult} from '../wasm/re2';
+import { WrappedRE2, type InternalMatchResult } from './wasm.js';
 
 export interface RE2ExecArray extends Array<string | undefined> {
   index: number;
@@ -34,6 +33,10 @@ export interface RE2MatchArray extends Array<string | undefined> {
 
 const ALPHA_UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const HEX = '0123456789ABCDEF';
+
+function advanceIndex(input: string, index: number): number {
+  return index + ((input.codePointAt(index) ?? 0) > 0xffff ? 2 : 1);
+}
 
 function isHexadecimal(char: string): boolean {
   return HEX.indexOf(char.toUpperCase()) !== -1;
@@ -162,8 +165,7 @@ export class RE2 {
   private pattern = '(?:)';
   private wrapper: WrappedRE2;
 
-  private groupNames: {[group: number]: string} = {};
-  private namedGroups: {[name: string]: number} = {};
+  private namedGroups: Record<string, number> = Object.create(null);
 
   constructor(pattern: string | RegExp | RE2, flags?: string) {
     if (typeof pattern !== 'string') {
@@ -211,30 +213,27 @@ export class RE2 {
       );
     }
     this.pattern = pattern;
-    this.wrapper = new WrappedRE2(
-      translateRegExp(pattern, this._multiline),
-      this._ignoreCase,
-      this._multiline,
-      this._dotAll
-    );
-    if (!this.wrapper.ok()) {
+    try {
+      this.wrapper = new WrappedRE2(
+        translateRegExp(pattern, this._multiline),
+        this._ignoreCase,
+        this._dotAll
+      );
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
       throw new SyntaxError(
-        `Invalid regular expression: /${pattern}/${flags}: ${this.wrapper.error()}`
+        `Invalid regular expression: /${pattern}/${flags}: ${error.message}`
       );
     }
-    // Verify that all named groups have unique names
-    const groupNames = this.wrapper.capturingGroupNames();
-    const groupNumbers = groupNames.keys();
-    for (let i = 0; i < groupNumbers.size(); i++) {
-      const num = groupNumbers.get(i);
-      const name = groupNames.get(num);
+    for (let index = 1; index <= this.wrapper.groupCount; index++) {
+      const name = this.wrapper.groupName(index);
+      if (name === undefined) continue;
       if (name in this.namedGroups) {
         throw new SyntaxError(
           `Invalid regular expression: /${pattern}/${flags}: Duplicate capture group name`
         );
       }
-      this.groupNames[num] = name;
-      this.namedGroups[name] = num;
+      this.namedGroups[name] = index;
     }
   }
 
@@ -242,7 +241,7 @@ export class RE2 {
     return this.pattern;
   }
   get internalSource() {
-    return this.wrapper.pattern();
+    return this.wrapper.pattern;
   }
   get flags() {
     return (
@@ -276,28 +275,15 @@ export class RE2 {
     return `/${this.pattern}/${this.flags}`;
   }
 
-  private getMaybeStickyIndex() {
-    if (this._global || this._sticky) {
-      return this.lastIndex;
-    } else {
-      return 0;
-    }
+  private getMaybeStickyIndex(): number {
+    return this._global || this._sticky
+      ? Math.max(0, Math.trunc(+this.lastIndex) || 0)
+      : 0;
   }
 
-  private isMatchSuccessful(
-    match: InternalMatchResult,
-    searchStart: number
-  ): boolean {
-    return match.index === searchStart || (!this._sticky && match.index >= 0);
-  }
-
-  private maybeUpdateLastIndex(match: InternalMatchResult, start: number) {
+  private maybeUpdateLastIndex(match: InternalMatchResult): void {
     if (this._global || this._sticky) {
-      if (this.isMatchSuccessful(match, start)) {
-        this.lastIndex = match.index + match.match.length;
-      } else {
-        this.lastIndex = 0;
-      }
+      this.lastIndex = match.index < 0 ? 0 : match.index + match.match.length;
     }
   }
 
@@ -316,9 +302,9 @@ export class RE2 {
       input = input + '';
     }
     const startIndex = this.getMaybeStickyIndex();
-    const match = this.wrapper.match(input, startIndex, true);
-    this.maybeUpdateLastIndex(match, startIndex);
-    if (!this.isMatchSuccessful(match, startIndex)) {
+    const match = this.wrapper.match(input, startIndex, true, this._sticky);
+    this.maybeUpdateLastIndex(match);
+    if (match.index < 0) {
       return null;
     }
     const result: RE2ExecArray = [match.match, ...match.groups] as RE2ExecArray;
@@ -335,10 +321,12 @@ export class RE2 {
     if (typeof input !== 'string') {
       input = input + '';
     }
-    const startIndex = this.getMaybeStickyIndex();
-    const match = this.wrapper.match(input, this.getMaybeStickyIndex(), false);
-    this.maybeUpdateLastIndex(match, startIndex);
-    return this.isMatchSuccessful(match, startIndex);
+    if (!this._global && !this._sticky) return this.wrapper.test(input);
+    const match = this.wrapper.match(
+      input, this.getMaybeStickyIndex(), false, this._sticky
+    );
+    this.maybeUpdateLastIndex(match);
+    return match.index >= 0;
   }
   compile(): this {
     // This method is deprecated on RegExp, so it is intentionally not implemented here
@@ -352,27 +340,22 @@ export class RE2 {
     }
     if (this._global) {
       const result: string[] = [];
+      this.lastIndex = 0;
       let nextIndex = 0;
-      let success: boolean;
-      do {
-        const match = this.wrapper.match(input, nextIndex, false);
-        success =
-          match.index === nextIndex || (!this._sticky && match.index >= 0);
-        if (success) {
-          result.push(match.match);
-          nextIndex = match.index + match.match.length;
-        }
-      } while (success);
-      if (result.length === 0) {
-        return null;
-      } else {
-        return result;
+      for (;;) {
+        const match = this.wrapper.match(input, nextIndex, false, this._sticky);
+        if (match.index < 0) break;
+        result.push(match.match);
+        nextIndex = match.match.length
+          ? match.index + match.match.length
+          : advanceIndex(input, match.index);
       }
+      return result.length === 0 ? null : result;
     } else {
       const startIndex = this.getMaybeStickyIndex();
-      const match = this.wrapper.match(input, startIndex, true);
-      this.maybeUpdateLastIndex(match, startIndex);
-      if (!this.isMatchSuccessful(match, startIndex)) {
+      const match = this.wrapper.match(input, startIndex, true, this._sticky);
+      this.maybeUpdateLastIndex(match);
+      if (match.index < 0) {
         return null;
       }
       const result: RE2MatchArray = [match.match, ...match.groups];
@@ -390,19 +373,19 @@ export class RE2 {
     return this[Symbol.match](input);
   }
 
-  *[(Symbol as SymbolConstructor & {matchAll?: symbol}).matchAll || Symbol()](
-    input: string
-  ): Generator<RE2MatchArray> {
+  [Symbol.matchAll](input: string): Generator<RE2MatchArray> {
     const copy = new RE2(this);
     copy.lastIndex = this.lastIndex;
-
-    for (;;) {
-      const match = copy.exec(input);
-      if (match === null) {
-        break;
+    input = input + '';
+    return (function* () {
+      for (;;) {
+        const match = copy.exec(input);
+        if (match === null) break;
+        yield match;
+        if (!copy.global) break;
+        if (match[0] === '') copy.lastIndex = advanceIndex(input, copy.lastIndex);
       }
-      yield match;
-    }
+    })();
   }
 
   /**
@@ -502,27 +485,23 @@ export class RE2 {
     }
     if (this._global) {
       let result = '';
+      let consumed = 0;
       let nextIndex = 0;
-      let success: boolean;
-      do {
-        const match = this.wrapper.match(input, nextIndex, true);
-        success =
-          match.index === nextIndex || (!this._sticky && match.index >= 0);
-        if (success) {
-          result +=
-            input.substring(nextIndex, match.index) +
-            this.replaceMatch(input, match, replacer);
-          nextIndex = match.index + match.match.length;
-        }
-      } while (success);
-      result += input.substring(nextIndex);
       this.lastIndex = 0;
-      return result;
+      for (;;) {
+        const match = this.wrapper.match(input, nextIndex, true, this._sticky);
+        if (match.index < 0) break;
+        result += input.slice(consumed, match.index) + this.replaceMatch(input, match, replacer);
+        consumed = match.index + match.match.length;
+        nextIndex = match.match.length ? consumed : advanceIndex(input, match.index);
+      }
+      this.lastIndex = 0;
+      return result + input.slice(consumed);
     } else {
       const startIndex = this.getMaybeStickyIndex();
-      const match = this.wrapper.match(input, startIndex, true);
-      this.maybeUpdateLastIndex(match, startIndex);
-      if (this.isMatchSuccessful(match, startIndex)) {
+      const match = this.wrapper.match(input, startIndex, true, this._sticky);
+      this.maybeUpdateLastIndex(match);
+      if (match.index >= 0) {
         return (
           input.substring(0, match.index) +
           this.replaceMatch(input, match, replacer) +
@@ -544,12 +523,7 @@ export class RE2 {
     if (typeof input !== 'string') {
       input = input + '';
     }
-    const result = this.wrapper.match(input, 0, false).index;
-    if (this._sticky && result !== 0) {
-      return -1;
-    } else {
-      return result;
-    }
+    return this.wrapper.match(input, 0, false, this._sticky).index;
   }
   search(input: string): number {
     return this[Symbol.search](input);
@@ -558,30 +532,30 @@ export class RE2 {
     if (typeof input !== 'string') {
       input = input + '';
     }
-    const output = [];
+    const output: (string | undefined)[] = [];
+    const max = limit === undefined ? 0xffffffff : limit >>> 0;
+    if (!max) return output;
+    if (!input.length) return this.wrapper.test(input) ? output : [input];
+    let consumed = 0;
     let nextIndex = 0;
-    limit = limit ?? Infinity;
-    while (output.length < limit) {
-      const nextMatch = this.wrapper.match(input, nextIndex, true);
-      if (nextMatch.index >= 0) {
-        if (nextMatch.match.length === 0) {
-          output.push(input.substring(nextIndex, nextIndex + 1));
-          nextIndex = nextIndex + 1;
-        } else {
-          output.push(input.substring(nextIndex, nextMatch.index));
-          nextIndex = nextMatch.index + nextMatch.match.length;
-        }
-        for (const group of nextMatch.groups) {
-          if (output.length >= limit) {
-            break;
-          }
-          output.push(group);
-        }
-      } else {
-        output.push(input.substring(nextIndex));
-        break;
+    while (nextIndex < input.length) {
+      const match = this.wrapper.match(input, nextIndex, true);
+      if (match.index < 0 || match.index === input.length) break;
+      const end = match.index + match.match.length;
+      if (end === consumed) {
+        nextIndex = advanceIndex(input, match.index);
+        continue;
       }
+      output.push(input.slice(consumed, match.index));
+      for (const group of match.groups) {
+        if (output.length === max) break;
+        output.push(group);
+      }
+      if (output.length === max) return output;
+      consumed = end;
+      nextIndex = end;
     }
+    output.push(input.slice(consumed));
     return output;
   }
   split(input: string, limit?: number): (string | undefined)[] {

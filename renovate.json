@@ -1,0 +1,41 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "forkProcessing": "enabled",
+  "extends": [
+    "config:recommended"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^CMakeLists\\.txt$/"
+      ],
+      "matchStrings": [
+        "GIT_REPOSITORY https://github\\.com/(?<depName>[^\\s]+)\\.git\\s+GIT_TAG (?<currentValue>[^\\s]+)"
+      ],
+      "datasourceTemplate": "github-tags"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/test\\.yml$/"
+      ],
+      "matchStrings": [
+        "version: '(?<currentValue>\\d+\\.\\d+\\.\\d+)' # emsdk"
+      ],
+      "depNameTemplate": "emscripten-core/emsdk",
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": [
+        "google/re2",
+        "abseil/abseil-cpp"
+      ],
+      "groupName": "RE2 and Abseil",
+      "versioning": "loose"
+    }
+  ]
+}

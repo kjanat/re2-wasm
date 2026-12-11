@@ -2,29 +2,34 @@ name: Tests
 
 on:
   pull_request:
-    branches:
-      - 'main'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  tests:
-    strategy:
-      matrix:
-        node: [10, 12, 14]
+  test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          submodules: recursive
-      - uses: actions/setup-node@v2
+          node-version: 24
+      - uses: emscripten-core/setup-emsdk@v15
         with:
-          node-version: ${{matrix.node}}
-      - uses: mymindstorm/setup-emsdk@v7
-        with:
-          version: 2.0.9
-          no-cache: true
-      - name: Install
-        run: npm install
-      - name: Build
-        run: npm run compile
-      - name: Test
-        run: npm test
+          version: '7.0.4' # emsdk
+      - run: npm install --ignore-scripts
+      - run: npm run build
+        env:
+          CMAKE_BUILD_PARALLEL_LEVEL: 3
+      - run: npm test
+      - run: npm pack --ignore-scripts
+      - name: Verify the published package layout
+        run: |
+          scratch="$(mktemp -d)"
+          npm install --ignore-scripts --prefix "$scratch" "$PWD/"*.tgz
+          cd "$scratch"
+          node -e "if (!new (require('re2-wasm').RE2)('x', 'u').test('x')) process.exit(1)"
+          node --input-type=module -e "import { RE2 } from 're2-wasm'; if (!new RE2('x', 'u').test('x')) process.exit(1)"
