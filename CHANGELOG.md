@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+* Initialize RE2 with a precompiled WebAssembly module via `@kjanat/re2-wasm/module` in runtimes such as Cloudflare Workers.
+* Use the `d` flag to get exact UTF-16 offsets for numbered and named captures, including repeated text.
+
 ## [1.5.0] - 2026-12-14
 
 * Export the standalone binary as `@kjanat/re2-wasm/re2.wasm` and bundle the shared JavaScript loader with tsdown.

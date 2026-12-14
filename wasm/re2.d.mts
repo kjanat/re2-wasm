@@ -22,4 +22,8 @@ interface Re2Module {
 
 export default function createRe2Module(options?: {
   wasmBinary?: Uint8Array;
+  instantiateWasm?: (
+    imports: WebAssembly.Imports,
+    receive: (instance: WebAssembly.Instance, module: WebAssembly.Module) => void,
+  ) => WebAssembly.Exports;
 }): Promise<Re2Module>;

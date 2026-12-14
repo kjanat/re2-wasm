@@ -68,3 +68,18 @@ test('sticky replacement shares lastIndex across both entry points', () => {
   assert.equal(input.replace(re, 'c'), input);
   assert.equal(re.lastIndex, 0);
 });
+
+test('reports exact indices for repeated text, astral input and unmatched groups', () => {
+  const match = new RE2('😀a(?<version>a)(?<optional>b)?', 'du').exec('😀aa');
+  assert.deepEqual([...match.indices], [[0, 4], [3, 4], undefined]);
+  assert.deepEqual(match.indices.groups.version, [3, 4]);
+  assert.equal(match.indices.groups.optional, undefined);
+  assert.equal(new RE2('a', 'u').exec('a').indices, undefined);
+});
+
+test('an explicit module cannot replace the default engine', async () => {
+  const { initializeRE2 } = await import('@kjanat/re2-wasm/module');
+  const other = await WebAssembly.compile(Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0));
+  await assert.rejects(initializeRE2(other), /different module/);
+  assert.ok(new RE2('x', 'u').test('x'));
+});

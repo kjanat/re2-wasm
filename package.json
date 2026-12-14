@@ -22,6 +22,10 @@
         "default": "./build/dist/browser.js"
       }
     },
+    "./module": {
+      "types": "./build/dist/module.d.ts",
+      "import": "./build/dist/module.js"
+    },
     "./package.json": "./package.json",
     "./re2.wasm": "./build/dist/re2.wasm"
   },
@@ -34,6 +38,7 @@
     "build": "npm run build:wasm && npm run build:js",
     "build:wasm": "emcmake cmake --preset wasm && cmake --build --preset wasm",
     "build:js": "tsrs --noEmit && tsdown",
+    "bench": "node bench/captures.mjs",
     "test": "node third_party/node-re2/tests/tests.js && node --test test/*.test.js",
     "test:browser": "node --test test/browser.mjs",
     "clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('build', { recursive: true, force: true })\"",
@@ -49,7 +54,8 @@
     "playwright": "1.66.0",
     "tsdown": "0.23.10",
     "tsrs": "7.1.0-rc.4",
-    "vite": "8.4.2"
+    "vite": "8.4.2",
+    "workerd": "1.20261211.1"
   },
   "type": "module"
 }
