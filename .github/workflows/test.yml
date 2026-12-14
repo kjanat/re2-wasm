@@ -106,7 +106,6 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v7
         with: { node-version: 26 }
-      - run: npm ci --prefix .github/preview --ignore-scripts
       - uses: actions/download-artifact@v8
         with: { name: re2-wasm-preview, path: preview }
-      - run: .github/preview/node_modules/.bin/pkg-pr-new publish './preview/*.tgz'
+      - run: npx --yes --ignore-scripts pkg-pr-new@0.0.95 publish './preview/*.tgz'

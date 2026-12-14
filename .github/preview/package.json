@@ -1,7 +1,0 @@
-{
-  "name": "re2-wasm-preview",
-  "private": true,
-  "dependencies": {
-    "pkg-pr-new": "0.0.95"
-  }
-}
