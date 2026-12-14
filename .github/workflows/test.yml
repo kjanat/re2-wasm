@@ -32,8 +32,8 @@ jobs:
           "${PWD}/"*.tgz
       - name: Check the installed TypeScript declarations
         run: |
-          cp test/consumer.mts "$RUNNER_TEMP/"
-          node_modules/.bin/tsc --ignoreConfig --noEmit --strict --module nodenext --target es2022 "$RUNNER_TEMP/consumer.mts"
+          cp test/consumer.mts "${RUNNER_TEMP}/"
+          node_modules/.bin/tsc --ignoreConfig --noEmit --strict --module nodenext --target es2022 "${RUNNER_TEMP}/consumer.mts"
       - name: Verify the published package layout
         shell: /usr/bin/env node {0}
         run: |
