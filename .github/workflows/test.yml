@@ -23,7 +23,17 @@ jobs:
         with: { node-version: '${{ matrix.node }}' }
       - run: npm install --ignore-scripts
       - uses: kjanat/actions-shells@v0.3.0
-      - run: npm run build:wasm
+      - name: Build WASM and pull Playwright alongside the Node 24 build
+        run: |
+          if [[ '${{ matrix.node }}' == 24 ]]; then
+            version=$(node -p "require('playwright/package.json').version")
+            image="mcr.microsoft.com/playwright:v${version}-noble"
+            echo "PLAYWRIGHT_IMAGE=$image" >> "$GITHUB_ENV"
+            docker pull "$image" &
+            pull_pid=$!
+          fi
+          npm run build:wasm
+          if [[ -n ${pull_pid:-} ]]; then wait "$pull_pid"; fi
       - name: Verify reproducible and incremental WASM builds
         run: |
           digest=$(sha256sum build/wasm/re2.wasm)
@@ -82,11 +92,12 @@ jobs:
           strictEqual(new RE2('x', 'u').test('x'), true);
       - name: Verify the packed package in Chromium
         if: matrix.node == 24
-        env:
-          RE2_TEST_ROOT: ${{ runner.temp }}
         run: |
-          node_modules/.bin/playwright install --with-deps --only-shell chromium
-          npm run test:browser
+          docker run --rm --init --shm-size=1g \
+            -v "$PWD:/repo:ro" -w /repo \
+            -v "$RUNNER_TEMP/node_modules:/consumer/node_modules:ro" \
+            -v "$RUNNER_TEMP/consumer.mjs:/consumer/consumer.mjs:ro" \
+            -e RE2_TEST_ROOT=/consumer "$PLAYWRIGHT_IMAGE" npm run test:browser
       - name: Save the tested package for pkg.pr.new
         if: matrix.node == 24 && github.event_name != 'workflow_dispatch'
         uses: actions/upload-artifact@v7
