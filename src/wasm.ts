@@ -13,7 +13,9 @@
  *   limitations under the License.
  */
 
-import wasm = require('../wasm/re2.cjs');
+import createRe2Module from '../wasm/re2.mjs';
+
+const wasm = await createRe2Module();
 
 const encoder = new TextEncoder();
 const finalizers = new FinalizationRegistry<number>(pointer => {

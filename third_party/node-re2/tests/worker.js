@@ -1,13 +1,10 @@
-'use strict';
-
-const {Worker, isMainThread} = require('worker_threads');
-
-var RE2  = require("../../..").RE2;
+import { Worker, isMainThread } from 'node:worker_threads';
+import { RE2 } from '@kjanat/re2-wasm';
 
 if (isMainThread) {
   // This re-loads the current file inside a Worker instance.
   console.log('Inside Master!');
-  const worker = new Worker(__filename);
+  const worker = new Worker(new URL(import.meta.url));
   worker.on('exit', code => {
     console.log('Exit code:', code);
     test('#2');
@@ -24,6 +21,6 @@ function test(msg) {
   const a = new RE2('^\\d+$', 'u');
   console.log(isMainThread, a.test('123'), a.test('abc'), a.test('123abc'), a instanceof RE2);
 
-  const b = RE2('^\\d+$', 'u');
+  const b = new RE2(a);
   console.log(isMainThread, b.test('123'), b.test('abc'), b.test('123abc'), b instanceof RE2);
 }

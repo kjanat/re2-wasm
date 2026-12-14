@@ -1,21 +1,18 @@
-"use strict";
+import unit from 'heya-unit';
 
-
-var unit = require("heya-unit");
-
-require("./test_general");
-require("./test_source");
-require("./test_exec");
-require("./test_test");
-require("./test_toString");
-require("./test_match");
-require("./test_replace");
-require("./test_search");
-require("./test_split");
-require("./test_invalid");
-require("./test_symbols");
-require("./test_prototype");
-require("./test_groups");
-require("./test_matchAll");
+import './test_general.js';
+import './test_source.js';
+import './test_exec.js';
+import './test_test.js';
+import './test_toString.js';
+import './test_match.js';
+import './test_replace.js';
+import './test_search.js';
+import './test_split.js';
+import './test_invalid.js';
+import './test_symbols.js';
+import './test_prototype.js';
+import './test_groups.js';
+import './test_matchAll.js';
 
 unit.run();

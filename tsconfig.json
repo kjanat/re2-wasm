@@ -14,6 +14,6 @@
   },
   "include": [
     "src/**/*",
-    "wasm/*.d.cts"
+    "wasm/*.d.mts"
   ]
 }
