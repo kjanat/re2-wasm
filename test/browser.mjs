@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
@@ -23,19 +23,24 @@ const pages = new Map([
     postMessage([match.index, match.groups.letter]);
   `]],
 ]);
-for (const path of [entry, '/build/src/re2.js', '/build/src/wasm.js', '/build/wasm/re2.mjs']) {
-  pages.set(path, ['text/javascript', await readFile(resolve(packageDir, '.' + path))]);
+const wasmPath = new URL(packageJson.exports['./re2.wasm'], 'http://localhost/').pathname;
+const wasm = await readFile(resolve(packageDir, '.' + wasmPath));
+pages.set(wasmPath, ['application/wasm', wasm]);
+const dist = resolve(packageDir, 'build/dist');
+for (const name of await readdir(dist)) {
+  if (name.endsWith('.js')) {
+    const script = await readFile(resolve(dist, name));
+    assert.ok(script.length < wasm.length, 'The loader must ship without embedded WASM');
+    pages.set('/build/dist/' + name, ['text/javascript', script]);
+  }
 }
-const wasm = await readFile(resolve(packageDir, 'build/wasm/re2.wasm'));
-pages.set('/build/wasm/re2.wasm', ['application/wasm', wasm]);
 
 test('imports the package in Chromium and a module worker', { timeout: 30_000 }, async t => {
   assert.ok(WebAssembly.validate(wasm), 'The standalone WASM artifact must be usable');
-  assert.ok(pages.get('/build/wasm/re2.mjs')[1].length < 32 * 1024, 'The loader must ship without embedded WASM');
 
   const { page, url } = await serve(t, pages);
   const wasmResponse = page.waitForResponse(response =>
-    response.url().endsWith('/build/wasm/re2.wasm') && response.ok()
+    response.url().endsWith(wasmPath) && response.ok()
   );
   await page.goto(url);
 

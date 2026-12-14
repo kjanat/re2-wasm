@@ -19,18 +19,19 @@ jobs:
       - uses: actions/checkout@v7
       - uses: emscripten-core/setup-emsdk@v16
         with: { version: '7.0.5' } # emsdk
-      - run: npm install --ignore-scripts
-      - run: npm run build
       - uses: actions/setup-node@v7
         with: { node-version: '${{ matrix.node }}' }
+      - run: npm install --ignore-scripts
       - uses: kjanat/actions-shells@v0.3.0
-      - run: npm test
-      - name: Rebuild the missing WASM binary before packing
+      - run: npm run build:wasm
+      - name: Rebuild the missing WASM binary
         run: |
           rm build/wasm/re2.wasm
           cmake --build --preset wasm
           test -s build/wasm/re2.wasm
-          npm pack --ignore-scripts
+      - run: npm run build:js
+      - run: npm test
+      - run: npm pack --ignore-scripts
         # Actions writes the Node step to RUNNER_TEMP. ESM resolves imports from that file.
       - name: Install the packed module beside the verification script
         run: npm install --ignore-scripts --prefix "${RUNNER_TEMP}"
@@ -48,7 +49,10 @@ jobs:
         shell: actions-shell node {0}
         run: |
           import assert from 'node:assert/strict';
+          import { readFile } from 'node:fs/promises';
           import { RE2 } from '@kjanat/re2-wasm';
+          const binary = new URL(import.meta.resolve('@kjanat/re2-wasm/re2.wasm'));
+          assert.ok(WebAssembly.validate(await readFile(binary)));
           assert.equal(new RE2('x', 'u').test('x'), true);
           assert.equal('xx'.replace(new RE2('x', 'gu'), 'a'), 'aa');
       - uses: oven-sh/setup-bun@v2
