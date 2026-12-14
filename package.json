@@ -14,8 +14,10 @@
   "types": "./build/src/re2.d.ts",
   "exports": {
     ".": {
-      "types": "./build/src/re2.d.ts",
-      "import": "./build/src/re2.js"
+      "import": {
+        "types": "./build/src/re2.d.ts",
+        "default": "./build/src/re2.js"
+      }
     },
     "./package.json": "./package.json"
   },
