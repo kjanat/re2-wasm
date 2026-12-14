@@ -13,6 +13,7 @@
   "buildPresets": [
     {
       "name": "wasm",
+      "targets": ["re2_wasm"],
       "configurePreset": "wasm"
     }
   ]
