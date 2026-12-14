@@ -35,7 +35,7 @@ jobs:
           cp test/consumer.mts "$RUNNER_TEMP/"
           node_modules/.bin/tsc --ignoreConfig --noEmit --strict --module nodenext --target es2022 "$RUNNER_TEMP/consumer.mts"
       - name: Verify the published package layout
-        shell: node {0}
+        shell: /usr/bin/env node {0}
         run: |
           import assert from 'node:assert/strict';
           import { RE2 } from '@kjanat/re2-wasm';
