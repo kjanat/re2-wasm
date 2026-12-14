@@ -30,8 +30,8 @@ jobs:
         with:
           ref: ${{ fromJSON(steps.beepboop.outputs.context).sourceSha }}
           persist-credentials: false
-      - uses: emscripten-core/setup-emsdk@v15
-        with: { version: '7.0.4' } # emsdk
+      - uses: emscripten-core/setup-emsdk@v16
+        with: { version: '7.0.5' } # emsdk
       - run: npm install --ignore-scripts
       - id: beepboop_publish
         name: Publish selected packages
