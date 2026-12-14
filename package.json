@@ -37,6 +37,7 @@
     "build:wasm": "emcmake cmake --preset wasm && cmake --build --preset wasm",
     "build:js": "tsc",
     "test": "node third_party/node-re2/tests/tests.js && node --test test/*.test.js",
+    "test:browser": "node --test test/browser.mjs",
     "clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('build', { recursive: true, force: true })\"",
     "prepack": "npm run build"
   },
@@ -45,6 +46,7 @@
   },
   "devDependencies": {
     "heya-unit": "0.3.0",
+    "playwright": "1.66.0",
     "typescript": "7.0.2"
   },
   "type": "module"

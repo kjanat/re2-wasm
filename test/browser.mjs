@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { resolve } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const packageDir = process.env.RE2_TEST_PACKAGE ?? fileURLToPath(new URL('../', import.meta.url));
+const packageJson = JSON.parse(await readFile(resolve(packageDir, 'package.json'), 'utf8'));
+const entry = new URL(packageJson.exports['.'].import.default, 'http://localhost/').pathname;
+
+const pages = new Map([
+  ['/', ['text/html', `<script type="importmap">${JSON.stringify({ imports: { [packageJson.name]: entry } })}</script>`]],
+  ['/worker.js', ['text/javascript', `
+    import { RE2 } from ${JSON.stringify(entry)};
+    const match = new RE2('(?<letter>a)', 'u').exec('😀a');
+    postMessage([match.index, match.groups.letter]);
+  `]],
+]);
+for (const path of [entry, '/build/src/wasm.js', '/build/wasm/re2.mjs']) {
+  pages.set(path, ['text/javascript', await readFile(resolve(packageDir, '.' + path))]);
+}
+
+test('imports the package in Chromium and a module worker', { timeout: 30_000 }, async t => {
+  const wasm = await readFile(resolve(packageDir, 'build/wasm/re2.wasm'));
+  assert.ok(WebAssembly.validate(wasm), 'The standalone WASM artifact must be usable');
+
+  const server = createServer((req, res) => {
+    const page = pages.get(req.url);
+    if (!page) {
+      res.writeHead(404).end();
+      return;
+    }
+    const [type, body] = page;
+    res.writeHead(200, { 'Content-Type': `${type}; charset=utf-8` }).end(body);
+  });
+  server.listen(0, '127.0.0.1');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  await once(server, 'listening');
+
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(`http://127.0.0.1:${server.address().port}`);
+
+  const matches = await page.evaluate(async () => {
+    const { RE2 } = await import('@kjanat/re2-wasm');
+    return [...'😀a a'.matchAll(new RE2('(?<letter>a)', 'gu'))].map(
+      match => [match.index, match.groups.letter]
+    );
+  });
+  assert.deepEqual(matches, [[2, 'a'], [4, 'a']]);
+
+  const workerMatch = await page.evaluate(() => new Promise((resolve, reject) => {
+    const worker = new Worker('/worker.js', { type: 'module' });
+    worker.onmessage = event => resolve(event.data);
+    worker.onerror = event => reject(new Error(event.message || 'Module worker failed'));
+  }));
+  assert.deepEqual(workerMatch, [2, 'a']);
+});
