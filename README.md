@@ -180,9 +180,18 @@ In a browser, resolve the npm import with a bundler or an import map and serve
 the WASM asset with `Content-Type: application/wasm`. Vite emits the asset
 automatically in production builds.
 
-For Node.js ESM bundles, deploy `@kjanat/re2-wasm` as a runtime dependency
-alongside the bundle. The Node loader resolves the binary from the installed
-package, so copying the JavaScript bundle alone is insufficient.
+For Node.js ESM bundles, mark `@kjanat/re2-wasm` as external and install it
+as a production dependency. Node then loads the JavaScript and WASM from
+the same installed package.
+
+```sh
+npx esbuild app.js --bundle --platform=node --format=esm --external:@kjanat/re2-wasm --outfile=dist/app.mjs
+```
+
+If you inline the JavaScript, deploy the exact package artifact used to
+build the bundle. The inlined loader still resolves the WASM at runtime.
+Upgrading or rolling back the installed package independently can leave
+the loader with a missing export or an incompatible binary.
 
 If your build needs the binary itself, resolve the public asset export in
 Node.js or Bun. This works without initializing RE2.

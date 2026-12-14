@@ -24,11 +24,16 @@ jobs:
       - run: npm install --ignore-scripts
       - uses: kjanat/actions-shells@v0.3.0
       - run: npm run build:wasm
-      - name: Rebuild the missing WASM binary
+      - name: Verify reproducible and incremental WASM builds
         run: |
+          digest=$(sha256sum build/wasm/re2.wasm)
           rm build/wasm/re2.wasm
           cmake --build --preset wasm
-          test -s build/wasm/re2.wasm
+          sha256sum --check <<< "$digest"
+
+          before=$(stat -c '%y' build/wasm/re2.{mjs,wasm})
+          cmake --build --preset wasm
+          test "$before" = "$(stat -c '%y' build/wasm/re2.{mjs,wasm})"
       - run: npm run build:js
       - run: npm test
       - run: npm pack --ignore-scripts
@@ -36,11 +41,14 @@ jobs:
       - name: Install the packed module beside the verification script
         run: npm install --ignore-scripts --prefix "${RUNNER_TEMP}"
           "${PWD}/"*.tgz
-      - name: Run a bundled Node consumer
+      - name: Run Node bundles with external and inlined RE2
         run: |
           cp test/consumer.mjs "${RUNNER_TEMP}/"
-          node_modules/.bin/esbuild "${RUNNER_TEMP}/consumer.mjs" --bundle --platform=node --format=esm --outfile="${RUNNER_TEMP}/dist/app.mjs"
-          node "${RUNNER_TEMP}/dist/app.mjs"
+          bundle=(node_modules/.bin/esbuild "${RUNNER_TEMP}/consumer.mjs" --bundle --platform=node --format=esm)
+          "${bundle[@]}" --external:@kjanat/re2-wasm --outfile="${RUNNER_TEMP}/dist/external.mjs"
+          node "${RUNNER_TEMP}/dist/external.mjs"
+          "${bundle[@]}" --outfile="${RUNNER_TEMP}/dist/inlined.mjs"
+          node "${RUNNER_TEMP}/dist/inlined.mjs"
       - name: Check the installed TypeScript declarations
         run: |
           cp test/consumer.mts "${RUNNER_TEMP}/"
