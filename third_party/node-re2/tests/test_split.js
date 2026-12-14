@@ -24,7 +24,7 @@ unit.add(import.meta, [
 		result = re.split(",Jan,Feb,Mar,Apr,May,Jun,,Jul,Aug,Sep,Oct,Nov,Dec,");
 		eval(t.TEST("t.unify(result, ['','Jan','Feb','Mar','Apr','May','Jun','','Jul','Aug','Sep','Oct','Nov','Dec',''])"));
 
-		re = new RE2(/\s*;\s*/u);
+		re = new RE2(String.raw`\s*;\s*`, "u");
 		result = re.split("Harry Trump ;Fred Barney; Helen Rigby ; Bill Abel ;Chris Hand ");
 		eval(t.TEST("t.unify(result, ['Harry Trump', 'Fred Barney', 'Helen Rigby', 'Bill Abel', 'Chris Hand '])"));
 
@@ -72,7 +72,7 @@ unit.add(import.meta, [
 		result = re.split("Пн,Вт,Ср,Чт,Пт,Сб,Вс");
 		eval(t.TEST("t.unify(result, ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'])"));
 
-		re = new RE2(/\s*;\s*/u);
+		re = new RE2(String.raw`\s*;\s*`, "u");
 		result = re.split("Ваня Иванов ;Петро Петренко; Саша Машин ; Маша Сашина");
 		eval(t.TEST("t.unify(result, ['Ваня Иванов', 'Петро Петренко', 'Саша Машин', 'Маша Сашина'])"));
 

@@ -20,7 +20,7 @@ unit.add(import.meta, [
 		result = re.replace("Twas the night before Xmas...", "Christmas");
 		eval(t.TEST("result === 'Twas the night before Christmas...'"));
 
-		re = new RE2(/(\w+)\s(\w+)/u);
+		re = new RE2(String.raw`(\w+)\s(\w+)`, "u");
 		result = re.replace("John Smith", "$2, $1");
 		eval(t.TEST("result === 'Smith, John'"));
 	},
@@ -54,7 +54,7 @@ unit.add(import.meta, [
 			return ((p1 - 32) * 5/9) + 'C';
 		}
 
-		var re = new RE2(/(\d+(?:\.\d*)?)F\b/gu);
+		var re = new RE2(String.raw`(\d+(?:\.\d*)?)F\b`, "gu");
 
 		eval(t.TEST("re.replace('32F', convert) === '0C'"));
 		eval(t.TEST("re.replace('41F', convert) === '5C'"));
@@ -144,7 +144,7 @@ unit.add(import.meta, [
 		result = re.replace("Могуч Иван Иванов...", "Сидор");
 		eval(t.TEST("result === 'Могуч Сидор Сидоров...'"));
 
-		re = new RE2(/([а-яё]+)\s+([а-яё]+)/iu);
+		re = new RE2(String.raw`([а-яё]+)\s+([а-яё]+)`, "iu");
 		result = re.replace("Пётр Петров", "$2, $1");
 		eval(t.TEST("result === 'Петров, Пётр'"));
 	},

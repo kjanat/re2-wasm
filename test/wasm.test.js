@@ -47,3 +47,24 @@ test('handles invalid and out-of-range sticky lastIndex values', () => {
   re.lastIndex = 1;
   assert.equal(re.exec('ba').index, 1);
 });
+
+test('direct and string replacement share RE2 captures and UTF-16 offsets', () => {
+  const input = '😀a ab';
+  const re = new RE2(/(?<letter>a)(b)?/gu);
+  const callback = (match, letter, suffix, offset) => `${offset}:${match}`;
+  for (const replace of [value => re.replace(input, value), value => input.replace(re, value)]) {
+    assert.equal(replace('$<letter>-$2'), '😀a- a-b');
+    assert.equal(replace(callback), '😀2:a 4:ab');
+    assert.equal(re.lastIndex, 0);
+  }
+});
+
+test('sticky replacement shares lastIndex across both entry points', () => {
+  const re = new RE2('a', 'uy');
+  const input = '😀a a';
+  re.lastIndex = 2;
+  assert.equal(re.replace(input, 'b'), '😀b a');
+  assert.equal(re.lastIndex, 3);
+  assert.equal(input.replace(re, 'c'), input);
+  assert.equal(re.lastIndex, 0);
+});
