@@ -31,5 +31,5 @@ jobs:
           scratch="$(mktemp -d)"
           npm install --ignore-scripts --prefix "${scratch}" "${PWD}/"*.tgz
           cd "$scratch"
-          node -e "if (!new (require('re2-wasm').RE2)('x', 'u').test('x')) process.exit(1)"
-          node --input-type=module -e "import { RE2 } from 're2-wasm'; if (!new RE2('x', 'u').test('x')) process.exit(1)"
+          node -e "if (!new (require('@kjanat/re2-wasm').RE2)('x', 'u').test('x')) process.exit(1)"
+          node --input-type=module -e "import { RE2 } from '@kjanat/re2-wasm'; if (!new RE2('x', 'u').test('x')) process.exit(1)"
