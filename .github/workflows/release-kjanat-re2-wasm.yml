@@ -36,7 +36,6 @@ jobs:
       - id: beepboop_publish
         name: Publish selected packages
         uses: kjanat/beepboop/actions/publish@v1
-        env: { CMAKE_BUILD_PARALLEL_LEVEL: 3 }
         with:
           execution-id: ${{ steps.beepboop.outputs.execution-id }}
           credential-env: '{"NODE_AUTH_TOKEN":"npm-token"}'
