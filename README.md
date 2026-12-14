@@ -69,14 +69,16 @@ The following well-known symbol-based methods are supported (see [Symbols](https
 * [`re2[Symbol.replace](str, newSubStr|function)`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol/replace)
 * [`re2[Symbol.split](str[, limit])`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol/split)
 
-It allows to use `RE2` instances on strings directly, just like `RegExp` instances:
+You can pass an `RE2` instance directly to string methods.
 
 ```js
-var re = new RE2("1", 'u');
-"213".match(re);        // [ '1', index: 1, input: '213' ]
-"213".search(re);       // 1
-"213".replace(re, "+"); // 2+3
-"213".split(re);        // [ '2', '3' ]
+import { RE2 } from '@kjanat/re2-wasm';
+
+const re = new RE2('1', 'u');
+'213'.match(re);        // ['1', index: 1, input: '213']
+'213'.search(re);       // 1
+'213'.replace(re, '+'); // '2+3'
+'213'.split(re);        // ['2', '3']
 ```
 
 [Named groups](https://tc39.github.io/proposal-regexp-named-groups/) are supported.
@@ -85,11 +87,14 @@ var re = new RE2("1", 'u');
 
 ### Shortcut construction
 
-`RE2` object can be created from a regular expression:
+The constructor accepts a `RegExp` or another `RE2` instance.
 
 ```js
-var re1 = new RE2(/ab*/igu); // from a RegExp object
-var re2 = new RE2(re1);     // from another RE2 object
+import { RE2 } from '@kjanat/re2-wasm';
+
+const original = new RE2(/ab*/igu);
+const copy = new RE2(original);
+copy.test('ABB'); // true
 ```
 
 ### `String` methods
@@ -132,43 +137,23 @@ startup cost until first use, call `await import('@kjanat/re2-wasm')`.
 ```js
 import { RE2 } from '@kjanat/re2-wasm';
 
-// with default flags
-var re = new RE2("a(b*)", 'u');
-var result = re.exec("abbc");
-console.log(result[0]); // "abb"
-console.log(result[1]); // "bb"
+const pattern = new RE2('a(b*)', 'u');
+const match = pattern.exec('abbc');
+console.log(match[0]); // 'abb' (full match)
+console.log(match[1]); // 'bb' (first capture)
 
-result = re.exec("aBbC");
-console.log(result[0]); // "a"
-console.log(result[1]); // ""
+// Add the i flag to ignore case.
+const ignoreCase = new RE2('a(b*)', 'iu');
+console.log(pattern.exec('aBbC')[0]);    // 'a'
+console.log(ignoreCase.exec('aBbC')[0]); // 'aBb'
 
-// with explicit flags
-re = new RE2("a(b*)", "iu");
-result = re.exec("aBbC");
-console.log(result[0]); // "aBb"
-console.log(result[1]); // "Bb"
+// Both forms preserve the flags of the original RegExp.
+const fromRegExp = new RE2(new RegExp('a(b*)', 'iu'));
+const fromLiteral = new RE2(/a(b*)/iu);
+console.log(fromRegExp.exec('aBbC')[1]);  // 'Bb'
+console.log(fromLiteral.exec('aBbC')[1]); // 'Bb'
 
-// from regular expression object
-var regexp = new RegExp("a(b*)", "iu");
-re = new RE2(regexp);
-result = re.exec("aBbC");
-console.log(result[0]); // "aBb"
-console.log(result[1]); // "Bb"
-
-// from regular expression literal
-re = new RE2(/a(b*)/iu);
-result = re.exec("aBbC");
-console.log(result[0]); // "aBb"
-console.log(result[1]); // "Bb"
-
-// from another RE2 object
-var rex = new RE2(re);
-result = rex.exec("aBbC");
-console.log(result[0]); // "aBb"
-console.log(result[1]); // "Bb"
-
-// shortcut
-result = new RE2("ab*", 'u').exec("abba");
+console.log(new RE2('ab*', 'u').exec('abba')[0]); // 'abb'
 ```
 
 ## Limitations (things RE2 does not support)
@@ -183,19 +168,20 @@ But since these features are fundamentally vulnerable to
 [ReDoS](https://www.owasp.org/index.php/Regular_expression_Denial_of_Service_-_ReDoS),
 you should strongly consider replacing them.
 
-`RE2` will throw a `SyntaxError` if you try to declare a regular expression using these features.
-If you are evaluating an externally-provided regular expression, wrap your `RE2` declarations in a try-catch block. It allows to use `RegExp`, when `RE2` misses a feature:
+The constructor throws a `SyntaxError` for unsupported patterns. When a user
+supplies the pattern, catch that error and ask them to revise it.
 
 ```js
-var re = /(a)+(b)*/u;
+import { RE2 } from '@kjanat/re2-wasm';
+
+const pattern = 'abc(?=def)';
 try {
-  re = new RE2(re);
-  // use RE2 as a drop-in replacement
-} catch (e) {
-  // suppress an error, and use
-  // the original RegExp
+  const re = new RE2(pattern, 'u');
+  console.log(re.test('abcdef'));
+} catch (error) {
+  if (!(error instanceof SyntaxError)) throw error;
+  console.log('Invalid or unsupported pattern');
 }
-var result = re.exec(sample);
 ```
 
 In addition to these missing features, `RE2` also behaves somewhat differently from the built-in regular expression engine in corner cases.
@@ -230,18 +216,13 @@ Here is an example of a case where they may not:
 ```js
 import { RE2 } from '@kjanat/re2-wasm';
 
-var pattern = '(?:(a)|(b)|(c))+';
+const pattern = '(?:(a)|(b)|(c))+';
+const input = 'abc';
+const native = new RegExp(pattern, 'u');
+const re2 = new RE2(pattern, 'u');
 
-var built_in = new RegExp(pattern);
-var re2 = new RE2(pattern, 'u');
-
-var input = 'abc';
-
-var bi_res = built_in.exec(input);
-var re2_res = re2.exec(input);
-
-console.log('bi_res: ' + bi_res);    // prints: bi_res: abc,,,c
-console.log('re2_res : ' + re2_res); // prints: re2_res : abc,a,b,c
+console.log([...native.exec(input)]); // ['abc', undefined, undefined, 'c']
+console.log([...re2.exec(input)]);    // ['abc', 'a', 'b', 'c']
 ```
 
 ### Unicode
