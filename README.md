@@ -34,6 +34,84 @@ However, neither project is perfect.
 re2-wasm can protect your Node.js application from ReDoS.
 re2-wasm makes vulnerable regular expression patterns safe by evaluating them in `RE2` instead of the built-in Node.js regex engine.
 
+## Performance
+
+Benchmarked on Linux x64 with Node.js 26.15.0 and Bun 1.4.5. Package versions were
+`@kjanat/re2-wasm` 1.1.2, Google's `re2-wasm` 1.0.2, `re2js` 2.10.0, and native
+`re2` 1.27.2. The native addon failed to load on Bun because it needed a V8
+symbol unavailable in that runtime.
+
+### Dynamic patterns from JSON
+
+Each pass parsed a [dprint preset](https://github.com/kjanat/kjanat/blob/246a535474c88372a768d15b4cb349ec532a75c9/configs/renovate/dprint-plugins.json),
+compiled its patterns, and extracted the same 20 results from four JSON/JSONC
+files totaling 6,469 bytes. The table reports medians from 15 processes per
+engine and runtime. The first pass starts after imports and file reads. Warm
+passes still compile the patterns on every pass.
+
+| Engine | Node first pass (ms) | Node warm (ms) | Bun first pass (ms) | Bun warm (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| `@kjanat/re2-wasm` | 7.86 | 1.07 | 6.71 | 0.983 |
+| Google `re2-wasm` | 57.8 | 12.7 | 55.8 | 8.56 |
+| `re2js` | 11.8 | 1.22 | 13.4 | 1.01 |
+| Native `re2` | 1.42 | 0.411 | — | — |
+| Built-in `RegExp` | 0.408 | 0.020 | 0.264 | 0.011 |
+
+### Precompiled patterns
+
+Each cell shows **Node / Bun**. The search rows use `error-[0-9]{3}` with half
+the strings matching. The successful match and near miss rows use `^(a+)+# @kjanat/re2-wasm [![NPM Version](https://img.shields.io/npm/v/@kjanat/re2-wasm?logo=npm&labelColor=CB3837&color=black)](https://npm.im/@kjanat/re2-wasm)
+
+**This is not an officially supported Google product.**
+
+This README is modified from the node-re2 README, licensed under The "New" BSD License
+
+This project provides bindings for [RE2](https://github.com/google/re2):
+fast, safe alternative to backtracking regular expression engines written by [Russ Cox](http://swtch.com/~rsc/).
+To learn more about RE2, start with an overview
+[Regular Expression Matching in the Wild](http://swtch.com/~rsc/regexp/regexp3.html). More resources can be found
+at his [Implementing Regular Expressions](http://swtch.com/~rsc/regexp/) page.
+
+`RE2`'s regular expression language is almost a superset of what is provided by `RegExp`
+(see [Syntax](https://github.com/google/re2/wiki/Syntax)),
+but it lacks two features: backreferences and lookahead assertions. See below for more details.
+
+`RE2` object emulates standard `RegExp` making it a practical drop-in replacement in most cases.
+`RE2` is extended to provide `String`-based regular expression methods as well. To help to convert
+`RegExp` objects to `RE2` its constructor can take `RegExp` directly honoring all properties.
+
+## Why use re2-wasm?
+
+The built-in Node.js regular expression engine can run in exponential time with a special combination:
+ - A vulnerable regular expression
+ - "Evil input"
+
+This can lead to what is known as a [Regular Expression Denial of Service (ReDoS)](https://www.owasp.org/index.php/Regular_expression_Denial_of_Service_-_ReDoS).
+To tell if your regular expressions are vulnerable, you might try the one of these projects:
+ - [rxxr2](http://www.cs.bham.ac.uk/~hxt/research/rxxr2/)
+ - [safe-regex](https://github.com/substack/safe-regex)
+
+However, neither project is perfect.
+
+re2-wasm can protect your Node.js application from ReDoS.
+re2-wasm makes vulnerable regular expression patterns safe by evaluating them in `RE2` instead of the built-in Node.js regex engine.
+
+.
+The near miss changes the last `a` to `!`. The final row times a full global
+scan of a 63 KiB string with 100 captures. Values are warmed-up medians.
+
+| Workload | `@kjanat/re2-wasm` | Google `re2-wasm` | `re2js` | Native `re2` | Built-in `RegExp` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 32-byte search, µs | 0.215 / 0.179 | 1.92 / 1.66 | 0.310 / 0.304 | 0.963 / — | 0.028 / 0.018 |
+| 16 KiB search, µs | 32.0 / 32.3 | 174 / 121 | 133 / 96.4 | 7.39 / — | 1.58 / 0.640 |
+| 1 MiB successful match, ms | 2.33 / 7.23 | 14.6 / 10.4 | 7.79 / 6.22 | 1.85 / — | 0.596 / 0.300 |
+| 16-character successful match, µs | 0.114 / 0.163 | 1.79 / 1.80 | 0.209 / 0.179 | 0.110 / — | 0.034 / 0.025 |
+| 16-character near miss, µs | 0.081 / 0.148 | 1.34 / 1.31 | 0.171 / 0.165 | 0.100 / — | 193 / 176 |
+| 100 captures from 63 KiB, ms | 0.292 / 0.184 | 123 / 82.5 | 0.683 / 0.732 | 0.213 / — | 0.032 / 0.018 |
+
+The largest gain over Google's package was in the final row. The binding
+reuses the uploaded UTF-8 bytes across calls that search the same string.
+
 ## Standard features
 
 `RE2` object can be created just like `RegExp`:
