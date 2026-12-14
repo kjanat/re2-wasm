@@ -1,7 +1,4 @@
-# @kjanat/re2-wasm [![NPM version][npm-img]][npm-url]
-
-[npm-img]: https://img.shields.io/npm/v/@kjanat/re2-wasm.svg
-[npm-url]: https://npmjs.org/package/@kjanat/re2-wasm
+# @kjanat/re2-wasm [![NPM Version](https://img.shields.io/npm/v/@kjanat/re2-wasm?logo=npm&labelColor=CB3837&color=black)](https://npm.im/@kjanat/re2-wasm)
 
 **This is not an officially supported Google product.**
 
