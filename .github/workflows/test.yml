@@ -12,24 +12,32 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
       - uses: emscripten-core/setup-emsdk@v15
-        with:
-          version: '7.0.4' # emsdk
+        with: { version: '7.0.4' } # emsdk
       - run: npm install --ignore-scripts
       - run: npm run build
-        env:
-          CMAKE_BUILD_PARALLEL_LEVEL: 3
+        env: { CMAKE_BUILD_PARALLEL_LEVEL: 3 }
+      - uses: actions/setup-node@v7
+        with: { node-version: '${{ matrix.node }}' }
       - run: npm test
       - run: npm pack --ignore-scripts
-      - name: Verify the published package layout
+        # Actions writes the Node step to RUNNER_TEMP. ESM resolves imports from that file.
+      - name: Install the packed module beside the verification script
+        run: npm install --ignore-scripts --prefix "${RUNNER_TEMP}"
+          "${PWD}/"*.tgz
+      - name: Check the installed TypeScript declarations
         run: |
-          scratch="$(mktemp -d)"
-          npm install --ignore-scripts --prefix "${scratch}" "${PWD}/"*.tgz
-          cd "$scratch"
-          node -e "if (!new (require('@kjanat/re2-wasm').RE2)('x', 'u').test('x')) process.exit(1)"
-          node --input-type=module -e "import { RE2 } from '@kjanat/re2-wasm'; if (!new RE2('x', 'u').test('x')) process.exit(1)"
+          cp test/consumer.mts "${RUNNER_TEMP}/"
+          node_modules/.bin/tsc --ignoreConfig --noEmit --strict --module nodenext --target es2022 "${RUNNER_TEMP}/consumer.mts"
+      - name: Verify the published package layout
+        shell: /usr/bin/env node {0}
+        run: |
+          import assert from 'node:assert/strict';
+          import { RE2 } from '@kjanat/re2-wasm';
+          assert.equal(new RE2('x', 'u').test('x'), true);
+          assert.equal('xx'.replace(new RE2('x', 'gu'), 'a'), 'aa');

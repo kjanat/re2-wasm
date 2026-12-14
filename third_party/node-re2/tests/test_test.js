@@ -1,13 +1,10 @@
-"use strict";
-
-
-var unit = require("heya-unit");
-var RE2  = require("../../..").RE2;
+import unit from 'heya-unit';
+import { RE2 } from '@kjanat/re2-wasm';
 
 
 // tests
 
-unit.add(module, [
+unit.add(import.meta, [
 
 	// These tests are copied from MDN:
 	// https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/test

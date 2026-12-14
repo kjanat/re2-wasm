@@ -20,5 +20,4 @@ interface Re2Module {
   ): number;
 }
 
-declare const wasm: Re2Module;
-export = wasm;
+export default function createRe2Module(): Promise<Re2Module>;
