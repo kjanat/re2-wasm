@@ -44,7 +44,7 @@ jobs:
       - name: Check the installed TypeScript declarations
         run: |
           cp test/consumer.mts "${RUNNER_TEMP}/"
-          node_modules/.bin/tsc --ignoreConfig --noEmit --strict --module nodenext --target es2022 "${RUNNER_TEMP}/consumer.mts"
+          node_modules/.bin/tsrs --ignoreConfig --noEmit --strict --module nodenext --target es2022 "${RUNNER_TEMP}/consumer.mts"
       - name: Verify the published package layout
         shell: actions-shell node {0}
         run: |

@@ -7,7 +7,7 @@ export default defineConfig({
   outDir: 'build/dist',
   target: 'es2022',
   fixedExtension: false,
-  dts: true,
+  dts: { generator: 'tsrs' },
   sourcemap: true,
   copy: ['build/wasm/re2.wasm', 'build/wasm/LICENSE-*'],
 });
