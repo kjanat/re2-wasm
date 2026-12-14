@@ -28,7 +28,8 @@ jobs:
       - run: npm pack --ignore-scripts
       # Actions writes the Node step to RUNNER_TEMP. ESM resolves imports from that file.
       - name: Install the packed module beside the verification script
-        run: npm install --ignore-scripts --prefix "$RUNNER_TEMP" "${PWD}/"*.tgz
+        run: npm install --ignore-scripts --prefix "${RUNNER_TEMP}"
+          "${PWD}/"*.tgz
       - name: Verify the published package layout
         shell: node {0}
         run: |
