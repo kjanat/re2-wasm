@@ -1,6 +1,6 @@
-const assert = require('node:assert/strict');
-const { test } = require('node:test');
-const { RE2 } = require('@kjanat/re2-wasm');
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { RE2 } from '@kjanat/re2-wasm';
 
 test('reports UTF-16 indexes and preserves captures after astral characters', () => {
   const re = new RE2('(?<letter>a)(?<optional>b)?', 'gu');

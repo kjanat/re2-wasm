@@ -11,32 +11,29 @@
   "bugs": "https://github.com/kjanat/re2-wasm/issues",
   "repository": "github:kjanat/re2-wasm",
   "license": "Apache-2.0",
-  "main": "./build/src/re2.js",
   "types": "./build/src/re2.d.ts",
   "exports": {
     ".": {
-      "import": {
-        "types": "./build/src/re2.d.mts",
-        "default": "./build/src/re2.mjs"
-      },
-      "require": {
-        "types": "./build/src/re2.d.ts",
-        "default": "./build/src/re2.js"
-      }
+      "types": "./build/src/re2.d.ts",
+      "import": "./build/src/re2.js"
     },
     "./package.json": "./package.json"
   },
   "files": [
-    "build/src/",
-    "build/wasm/"
+    "build/src/*.js",
+    "build/src/*.d.ts",
+    "build/src/*.js.map",
+    "build/wasm/re2.mjs",
+    "build/wasm/re2.wasm",
+    "build/wasm/LICENSE-*"
   ],
   "scripts": {
     "compile": "npm run build",
     "build": "npm run build:wasm && npm run build:js",
     "build:wasm": "emcmake cmake --preset wasm && cmake --build --preset wasm",
     "build:js": "tsc",
-    "test": "node third_party/node-re2/tests/tests.js && node --test test/*.test.cjs",
-    "clean": "node -e \"require('node:fs').rmSync('build', { recursive: true, force: true })\"",
+    "test": "node third_party/node-re2/tests/tests.js && node --test test/*.test.js",
+    "clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('build', { recursive: true, force: true })\"",
     "prepack": "npm run build"
   },
   "engines": {
@@ -46,5 +43,5 @@
     "heya-unit": "0.3.0",
     "typescript": "7.0.2"
   },
-  "type": "commonjs"
+  "type": "module"
 }

@@ -1,7 +1,7 @@
-# re2-wasm [![NPM version][npm-img]][npm-url]
+# @kjanat/re2-wasm [![NPM version][npm-img]][npm-url]
 
-[npm-img]: https://img.shields.io/npm/v/re2-wasm.svg
-[npm-url]: https://npmjs.org/package/re2-wasm
+[npm-img]: https://img.shields.io/npm/v/@kjanat/re2-wasm.svg
+[npm-url]: https://npmjs.org/package/@kjanat/re2-wasm
 
 **This is not an officially supported Google product.**
 
@@ -119,15 +119,18 @@ The `RE2` engine only works in Unicode mode, so the `RE2` class must always be c
 Installation:
 
 ```
-npm install --save re2-wasm
+npm install @kjanat/re2-wasm
 ```
 
 ## How to use
 
-It is used just like a `RegExp` object.
+The ES module loads WebAssembly once during import. As soon as the import
+resolves, you can construct expressions and use them synchronously with
+`test()`, `exec()`, and string methods such as `replace()`. To defer the
+startup cost until first use, call `await import('@kjanat/re2-wasm')`.
 
 ```js
-var { RE2 } = require("re2-wasm");
+import { RE2 } from '@kjanat/re2-wasm';
 
 // with default flags
 var re = new RE2("a(b*)", 'u');
@@ -225,7 +228,7 @@ matched groups, like so: `\1`, `\2`, and so on. Example of backrefrences:
 Here is an example of a case where they may not:
 
 ```js
-var { RE2 }  = require("re2-wasm");
+import { RE2 } from '@kjanat/re2-wasm';
 
 var pattern = '(?:(a)|(b)|(c))+';
 
@@ -264,8 +267,7 @@ npm pack
 
 CMake fetches the pinned RE2 and Abseil releases and builds an optimized
 WebAssembly module. The npm tarball includes the compiled module and
-its licenses, with CommonJS and ESM entry points. Installing the tarball
-requires no compiler. The constructor remains synchronous.
+its licenses. The package is ESM-only and installs without a compiler.
 
 The binding reuses one UTF-8 input buffer across calls in the same
 module instance. Repeated `exec()` calls against the same file reuse the
