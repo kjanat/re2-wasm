@@ -61,7 +61,7 @@ unit.add(module, [
 		result = "Twas the night before Xmas...".replace(re, "Christmas");
 		eval(t.TEST("result === 'Twas the night before Christmas...'"));
 
-		re = new RE2(/(\w+)\s(\w+)/u);
+		re = new RE2(String.raw`(\w+)\s(\w+)`, "u");
 		result = "John Smith".replace(re, "$2, $1");
 		eval(t.TEST("result === 'Smith, John'"));
 	},
@@ -78,7 +78,7 @@ unit.add(module, [
 		result = "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec".split(re);
 		eval(t.TEST("t.unify(result, ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'])"));
 
-		re = new RE2(/\s*;\s*/u);
+		re = new RE2(String.raw`\s*;\s*`, "u");
 		result = "Harry Trump ;Fred Barney; Helen Rigby ; Bill Abel ;Chris Hand ".split(re);
 		eval(t.TEST("t.unify(result, ['Harry Trump', 'Fred Barney', 'Helen Rigby', 'Bill Abel', 'Chris Hand '])"));
 

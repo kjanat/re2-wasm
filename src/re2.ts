@@ -31,9 +31,6 @@ export interface RE2MatchArray extends Array<string | undefined> {
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Replacer = string | ((substring: string, ...args: any[]) => string);
-
 const ALPHA_UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const HEX = '0123456789ABCDEF';
 
@@ -400,7 +397,8 @@ export class RE2 {
   private replaceMatch(
     input: string,
     match: InternalMatchResult,
-    replacer: Replacer
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    replacer: string | ((substring: string, ...args: any[]) => string)
   ): string {
     if (typeof replacer === 'string') {
       let result = '';
@@ -474,7 +472,11 @@ export class RE2 {
     }
   }
 
-  private replaceInput(input: string, replacer: Replacer): string {
+  [Symbol.replace](
+    input: string,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    replacer: string | ((substring: string, ...args: any[]) => string)
+  ): string {
     if (typeof input !== 'string') {
       input = input + '';
     }
@@ -510,15 +512,13 @@ export class RE2 {
       }
     }
   }
-
-  [Symbol.replace](input: string, replacer: Replacer): string {
-    return this.replaceInput(input, replacer);
+  replace(
+    input: string,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    replacer: string | ((substring: string, ...args: any[]) => string)
+  ): string {
+    return this[Symbol.replace](input, replacer);
   }
-
-  replace(input: string, replacer: Replacer): string {
-    return this.replaceInput(input, replacer);
-  }
-
   [Symbol.search](input: string): number {
     if (typeof input !== 'string') {
       input = input + '';

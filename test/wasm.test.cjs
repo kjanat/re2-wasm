@@ -50,7 +50,7 @@ test('handles invalid and out-of-range sticky lastIndex values', () => {
 
 test('direct and string replacement share RE2 captures and UTF-16 offsets', () => {
   const input = '😀a ab';
-  const re = new RE2('(?<letter>a)(b)?', 'gu');
+  const re = new RE2(/(?<letter>a)(b)?/gu);
   const callback = (match, letter, suffix, offset) => `${offset}:${match}`;
   for (const replace of [value => re.replace(input, value), value => input.replace(re, value)]) {
     assert.equal(replace('$<letter>-$2'), '😀a- a-b');
