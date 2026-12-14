@@ -15,7 +15,14 @@
 
 import createRe2Module from '../wasm/re2.mjs';
 
-const wasm = await createRe2Module();
+let wasm: Awaited<ReturnType<typeof createRe2Module>>;
+let initialization: Promise<void> | undefined;
+
+export function initializeWasm(wasmBinary?: Uint8Array): Promise<void> {
+  return (initialization ??= createRe2Module({ wasmBinary }).then(module => {
+    wasm = module;
+  }));
+}
 
 const encoder = new TextEncoder();
 const finalizers = new FinalizationRegistry<number>(pointer => {

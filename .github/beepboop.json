@@ -29,6 +29,9 @@
       "prepare": {
         "versionLands": "via-direct-commit"
       },
+      "versionFiles": [
+        { "path": "CHANGELOG.md", "format": "keep-a-changelog" }
+      ],
       "startFrom": []
     }
   },
