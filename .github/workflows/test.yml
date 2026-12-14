@@ -86,3 +86,26 @@ jobs:
         run: |
           node_modules/.bin/playwright install --with-deps --only-shell chromium
           npm run test:browser
+      - name: Save the tested package for pkg.pr.new
+        if: matrix.node == 24 && github.event_name != 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: re2-wasm-preview
+          path: '*.tgz'
+          if-no-files-found: error
+          compression-level: 0
+
+  preview:
+    name: Publish package preview
+    needs: test
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci --prefix .github/preview --ignore-scripts
+      - uses: actions/download-artifact@v8
+        with: { name: re2-wasm-preview, path: preview }
+      - run: .github/preview/node_modules/.bin/pkg-pr-new publish './preview/*.tgz'
