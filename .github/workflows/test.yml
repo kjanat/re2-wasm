@@ -28,22 +28,22 @@ jobs:
           if [[ '${{ matrix.node }}' == 24 ]]; then
             version=$(node -p "require('playwright/package.json').version")
             image="mcr.microsoft.com/playwright:v${version}-noble"
-            echo "PLAYWRIGHT_IMAGE=$image" >> "$GITHUB_ENV"
-            docker pull "$image" &
+            echo "PLAYWRIGHT_IMAGE=${image}" >>"${GITHUB_ENV}"
+            docker pull "${image}" &
             pull_pid=$!
           fi
           npm run build:wasm
-          if [[ -n ${pull_pid:-} ]]; then wait "$pull_pid"; fi
+          if [[ -n ${pull_pid:-} ]]; then wait "${pull_pid}"; fi
       - name: Verify reproducible and incremental WASM builds
         run: |
           digest=$(sha256sum build/wasm/re2.wasm)
           rm build/wasm/re2.wasm
           cmake --build --preset wasm
-          sha256sum --check <<< "$digest"
+          sha256sum --check <<<"${digest}"
 
           before=$(stat -c '%y' build/wasm/re2.{mjs,wasm})
           cmake --build --preset wasm
-          test "$before" = "$(stat -c '%y' build/wasm/re2.{mjs,wasm})"
+          test "${before}" = "$(stat -c '%y' build/wasm/re2.{mjs,wasm})"
       - run: npm run build:js
       - run: npm test
       - run: npm pack --ignore-scripts
@@ -92,12 +92,12 @@ jobs:
           strictEqual(new RE2('x', 'u').test('x'), true);
       - name: Verify the packed package in Chromium
         if: matrix.node == 24
-        run: |
-          docker run --rm --init --shm-size=1g \
-            -v "$PWD:/repo:ro" -w /repo \
-            -v "$RUNNER_TEMP/node_modules:/consumer/node_modules:ro" \
-            -v "$RUNNER_TEMP/consumer.mjs:/consumer/consumer.mjs:ro" \
-            -e RE2_TEST_ROOT=/consumer "$PLAYWRIGHT_IMAGE" npm run test:browser
+        run: docker run --rm --init --shm-size=1g
+          -v "${PWD}:/repo:ro" -w /repo
+          -v "${RUNNER_TEMP}/node_modules:/consumer/node_modules:ro"
+          -v "${RUNNER_TEMP}/consumer.mjs:/consumer/consumer.mjs:ro"
+          -e RE2_TEST_ROOT=/consumer "${PLAYWRIGHT_IMAGE}"
+          npm run test:browser
       - name: Save the tested package for pkg.pr.new
         if: matrix.node == 24 && github.event_name != 'workflow_dispatch'
         uses: actions/upload-artifact@v7
