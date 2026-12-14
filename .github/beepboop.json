@@ -6,12 +6,14 @@
       "packages": ["pkg:npm/%40kjanat/re2-wasm"],
       "mustPublish": ["pkg:npm/%40kjanat/re2-wasm"],
       "packageTags": ["pkg:npm/%40kjanat/re2-wasm"],
+      "credentials": ["npm-token"],
       "release": {
         "publishWhen": "version-commit-pushed",
         "workflow": {
           "setup": {
             "job": "release",
             "commands": "beepboop publish",
+            "credentials": { "NODE_AUTH_TOKEN": "npm-token" },
             "tagPrefix": "v"
           },
           "file": "release-kjanat-re2-wasm.yml",
