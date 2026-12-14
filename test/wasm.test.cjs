@@ -58,3 +58,13 @@ test('direct and string replacement share RE2 captures and UTF-16 offsets', () =
     assert.equal(re.lastIndex, 0);
   }
 });
+
+test('sticky replacement shares lastIndex across both entry points', () => {
+  const re = new RE2('a', 'uy');
+  const input = '😀a a';
+  re.lastIndex = 2;
+  assert.equal(re.replace(input, 'b'), '😀b a');
+  assert.equal(re.lastIndex, 3);
+  assert.equal(input.replace(re, 'c'), input);
+  assert.equal(re.lastIndex, 0);
+});
