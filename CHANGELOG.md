@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-14
+
 * Export the standalone binary as `@kjanat/re2-wasm/re2.wasm` and bundle the shared JavaScript loader with tsdown.
 * Resolve the WASM binary from the installed package when bundling Node.js applications with esbuild.
 * Regenerate a missing WASM binary on incremental builds before packing.
@@ -71,7 +73,8 @@
 
 * initial release ([65d7c80](https://www.github.com/google/re2-wasm/commit/65d7c805511af0d95e3252bb7933020cbe7b0d12))
 
-[Unreleased]: https://github.com/kjanat/re2-wasm/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/kjanat/re2-wasm/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/kjanat/re2-wasm/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/kjanat/re2-wasm/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/kjanat/re2-wasm/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/kjanat/re2-wasm/compare/v1.1.2...v1.2.0
