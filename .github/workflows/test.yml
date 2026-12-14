@@ -28,12 +28,12 @@ jobs:
       - run: npm pack --ignore-scripts
       - name: Verify the published package layout
         run: |
-          scratch="$(mktemp -d)"
+          scratch="$(mktemp -d)"; echo "scratch=${scratch}" >> "${GITHUB_ENV}"
           npm install --ignore-scripts --prefix "${scratch}" "${PWD}/"*.tgz
-          cd "$scratch"
-          node --input-type=module <<'JS'
+      - working-directory: ${{ env.scratch }}
+        shell: node {0}
+        run: |
           import assert from 'node:assert/strict';
           import { RE2 } from '@kjanat/re2-wasm';
           assert.equal(new RE2('x', 'u').test('x'), true);
           assert.equal('xx'.replace(new RE2('x', 'gu'), 'a'), 'aa');
-          JS
