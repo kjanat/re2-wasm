@@ -8,7 +8,7 @@
 
 ## [1.1.0](https://www.npmjs.com/package/@kjanat/re2-wasm/v/1.1.0) (2026-12-14)
 
-First release of the fork under the `@kjanat/re2-wasm` package name.
+`kjanat` published `@kjanat/re2-wasm` on npm for the first time. The last npm release of the original [`re2-wasm`](https://www.npmjs.com/package/re2-wasm) package was 1.0.2.
 
 ### Migrating from `re2-wasm`
 
@@ -16,6 +16,7 @@ First release of the fork under the `@kjanat/re2-wasm` package name.
 
 ### WebAssembly and matching
 
+* Included upstream’s [support for `String.prototype.matchAll()`](https://github.com/google/re2-wasm/commit/f8dfe27716747914585482f6b70f353b2f2507ce).
 * Reused the UTF-8 input buffer across matches so repeated calls on the same string avoid encoding and copying it again. ([#1](https://github.com/kjanat/re2-wasm/pull/1))
 * Corrected UTF-16 match offsets after characters such as emoji. Zero-width matches now advance by a full Unicode code point.
 * Fixed sticky matching with invalid or out-of-range `lastIndex` values.
@@ -23,14 +24,7 @@ First release of the fork under the `@kjanat/re2-wasm` package name.
 
 ---
 
-## Upstream history (`google/re2-wasm`)
-
-## [1.1.0](https://github.com/google/re2-wasm/compare/v1.0.2...v1.1.0) (2022-11-30)
-
-
-### Features
-
-* Add support for String.prototype.matchAll() ([f8dfe27](https://github.com/google/re2-wasm/commit/f8dfe27716747914585482f6b70f353b2f2507ce))
+## Earlier npm releases of `re2-wasm`
 
 ### [1.0.2](https://www.github.com/google/re2-wasm/compare/v1.0.1...v1.0.2) (2021-09-14)
 
