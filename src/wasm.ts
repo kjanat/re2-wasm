@@ -16,18 +16,35 @@
 import createRe2Module from '../wasm/re2.mjs';
 
 let wasm: Awaited<ReturnType<typeof createRe2Module>>;
-let initialization: Promise<void> | undefined;
+let initialization: { module?: WebAssembly.Module; ready: Promise<void> } | undefined;
 
-export function initializeWasm(binary?: Uint8Array | WebAssembly.Module): Promise<void> {
-  return (initialization ??= createRe2Module(binary instanceof WebAssembly.Module
-    ? { instantiateWasm(imports, receive) {
-        const instance = new WebAssembly.Instance(binary, imports);
-        receive(instance, binary);
-        return instance.exports;
-      } }
-    : { wasmBinary: binary }).then(module => {
-    wasm = module;
-  }));
+export function initializeWasm(
+  { wasmBinary, module }: { wasmBinary?: Uint8Array; module?: WebAssembly.Module } = {}
+): Promise<void> {
+  if (initialization) {
+    if (module && module !== initialization.module) {
+      return Promise.reject(new Error('RE2 is already initializing or initialized with a different module'));
+    }
+    return initialization.ready;
+  }
+
+  const ready = createRe2Module(module
+    ? {
+        instantiateWasm(imports, receive) {
+          const instance = new WebAssembly.Instance(module, imports);
+          receive(instance, module);
+          return instance.exports;
+        },
+      }
+    : { wasmBinary }
+  ).then(instance => {
+    wasm = instance;
+  }).catch(error => {
+    initialization = undefined;
+    throw error;
+  });
+  initialization = { module, ready };
+  return ready;
 }
 
 const encoder = new TextEncoder();
@@ -166,16 +183,20 @@ export class WrappedRE2 {
     const index = inputBuffer.stringIndex(heap[base]);
     const end = inputBuffer.stringIndex(heap[base + 1]);
     const groups: (string | undefined)[] = [];
-    const spans: InternalMatchResult["indices"] = withIndices ? [[index, end]] : undefined;
+    const spans: InternalMatchResult['indices'] = withIndices ? [[index, end]] : undefined;
     if (captures) {
       for (let i = 1; i <= this.groupCount; i++) {
         const first = heap[base + 2 * i];
         const last = heap[base + 2 * i + 1];
-        const span: [number, number] | undefined = first < 0
-          ? undefined
-          : [inputBuffer.stringIndex(first), inputBuffer.stringIndex(last)];
-        groups.push(span && input.slice(...span));
-        spans?.push(span);
+        if (first < 0) {
+          groups.push(undefined);
+          spans?.push(undefined);
+          continue;
+        }
+        const from = inputBuffer.stringIndex(first);
+        const to = inputBuffer.stringIndex(last);
+        groups.push(input.slice(from, to));
+        spans?.push([from, to]);
       }
     }
     return { match: input.slice(index, end), index, groups, indices: spans };

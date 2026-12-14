@@ -2,7 +2,10 @@ import { RE2 } from './re2.js';
 import { initializeWasm } from './wasm.js';
 
 export async function initializeRE2(module: WebAssembly.Module): Promise<typeof RE2> {
-  await initializeWasm(module);
+  if (!(module instanceof WebAssembly.Module)) {
+    throw new TypeError('Expected a WebAssembly.Module');
+  }
+  await initializeWasm({ module });
   return RE2;
 }
 

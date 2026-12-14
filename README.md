@@ -328,10 +328,37 @@ UTF-16 indexing.
 
 ### Precompiled WebAssembly
 
-On runtimes that import a `WebAssembly.Module` at build time (such as
-Cloudflare Workers), pass that module to `initializeRE2` from
-`@kjanat/re2-wasm/module`. This entry point does not read the binary from
-the filesystem or fetch it over the network.
+In Cloudflare Workers, import the compiled binary and initialize RE2 at module
+scope. The `/module` entry point uses the supplied module without reading a
+file or fetching the binary.
 
-Like JavaScript's `RegExp`, use the `d` flag to include exact UTF-16
-capture spans in `exec()` results, including named spans in `indices.groups`.
+```js
+import { initializeRE2 } from '@kjanat/re2-wasm/module';
+import wasm from '@kjanat/re2-wasm/re2.wasm';
+
+const RE2 = await initializeRE2(wasm);
+```
+
+Each loaded copy of the library shares one engine. Concurrent and later
+calls with the same `WebAssembly.Module` object return the same constructor.
+A different module is rejected, even if it was compiled from identical bytes.
+If initialization fails, you can retry with a valid module. Use the
+`/module` entry point on its own when supplying a binary. The default entry
+point starts its own initialization on import and cannot be replaced.
+
+### Capture indices
+
+The `d` flag adds UTF-16 start and end offsets to each `exec()` result.
+The end offset is exclusive. Unmatched groups have an undefined span.
+
+```js
+const input = '😀aa';
+const match = new RE2('😀a(?<version>a)', 'du').exec(input);
+const [start, end] = match.indices.groups.version; // [3, 4]
+const updated = input.slice(0, start) + 'b' + input.slice(end); // '😀ab'
+```
+
+After building, run `npm run bench` to compare repeated matches with and
+without `d`. The benchmark reports median nanoseconds per call for eight
+numbered captures and for a named capture after an emoji. Compilation and
+warm-up are excluded.

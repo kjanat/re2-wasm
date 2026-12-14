@@ -301,7 +301,8 @@ export class RE2 {
 
   private getNamedGroups(match: InternalMatchResult): {[name: string]: string} {
     const groups: {[name: string]: string} = {};
-    for (const [groupName, groupNum] of Object.entries(this.namedGroups)) {
+    for (const groupName in this.namedGroups) {
+      const groupNum = this.namedGroups[groupName];
       if (match.groups[groupNum - 1] !== undefined) {
         groups[groupName] = match.groups[groupNum - 1]!;
       }
@@ -328,11 +329,9 @@ export class RE2 {
     }
     if (match.indices) {
       result.indices = match.indices;
-      const names = Object.entries(this.namedGroups);
-      if (names.length) {
-        const named: NonNullable<NonNullable<RE2ExecArray['indices']>['groups']> = Object.create(null);
-        for (const [name, number] of names) named[name] = match.indices[number];
-        result.indices.groups = named;
+      for (const name in this.namedGroups) {
+        const named = result.indices.groups ??= Object.create(null);
+        named[name] = match.indices[this.namedGroups[name]];
       }
     }
     return result;
