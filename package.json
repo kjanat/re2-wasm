@@ -17,7 +17,9 @@
     ".": {
       "import": {
         "types": "./build/src/re2.d.ts",
-        "default": "./build/src/re2.js"
+        "browser": "./build/src/browser.js",
+        "node": "./build/src/node.js",
+        "default": "./build/src/browser.js"
       }
     },
     "./package.json": "./package.json"
@@ -45,6 +47,7 @@
     "node": ">=22"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "heya-unit": "0.3.0",
     "playwright": "1.66.0",
     "typescript": "7.0.2"

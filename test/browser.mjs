@@ -19,13 +19,15 @@ const pages = new Map([
     postMessage([match.index, match.groups.letter]);
   `]],
 ]);
-for (const path of [entry, '/build/src/wasm.js', '/build/wasm/re2.mjs']) {
+for (const path of [entry, '/build/src/re2.js', '/build/src/wasm.js', '/build/wasm/re2.mjs']) {
   pages.set(path, ['text/javascript', await readFile(resolve(packageDir, '.' + path))]);
 }
+const wasm = await readFile(resolve(packageDir, 'build/wasm/re2.wasm'));
+pages.set('/build/wasm/re2.wasm', ['application/wasm', wasm]);
 
 test('imports the package in Chromium and a module worker', { timeout: 30_000 }, async t => {
-  const wasm = await readFile(resolve(packageDir, 'build/wasm/re2.wasm'));
   assert.ok(WebAssembly.validate(wasm), 'The standalone WASM artifact must be usable');
+  assert.ok(pages.get('/build/wasm/re2.mjs')[1].length < 32 * 1024, 'The loader must ship without embedded WASM');
 
   const server = createServer((req, res) => {
     const page = pages.get(req.url);
@@ -34,7 +36,7 @@ test('imports the package in Chromium and a module worker', { timeout: 30_000 },
       return;
     }
     const [type, body] = page;
-    res.writeHead(200, { 'Content-Type': `${type}; charset=utf-8` }).end(body);
+    res.writeHead(200, { 'Content-Type': type }).end(body);
   });
   server.listen(0, '127.0.0.1');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -43,6 +45,9 @@ test('imports the package in Chromium and a module worker', { timeout: 30_000 },
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage();
+  const wasmResponse = page.waitForResponse(response =>
+    response.url().endsWith('/build/wasm/re2.wasm') && response.ok()
+  );
   await page.goto(`http://127.0.0.1:${server.address().port}`);
 
   const matches = await page.evaluate(async () => {
@@ -52,6 +57,7 @@ test('imports the package in Chromium and a module worker', { timeout: 30_000 },
     );
   });
   assert.deepEqual(matches, [[2, 'a'], [4, 'a']]);
+  assert.deepEqual(await (await wasmResponse).body(), wasm);
 
   const workerMatch = await page.evaluate(() => new Promise((resolve, reject) => {
     const worker = new Worker('/worker.js', { type: 'module' });

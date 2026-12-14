@@ -174,10 +174,10 @@ npm install @kjanat/re2-wasm
 
 ## How to use
 
-The same ES module runs in modern browsers, module workers, Node.js 22 or newer,
-and Bun. In a browser, resolve the npm import with a bundler or an import map.
-The WebAssembly bytes are embedded in the module, so the browser needs no
-separate WASM asset URL or Node polyfills.
+The package runs in modern browsers, module workers, Node.js 22 or newer, and
+Bun. Both entry points load the same standalone `build/wasm/re2.wasm` file.
+In a browser, resolve the npm import with a bundler or an import map and serve
+the WASM asset with `Content-Type: application/wasm`.
 
 The ES module loads WebAssembly once during import. As soon as the import
 resolves, you can construct expressions and use them synchronously with

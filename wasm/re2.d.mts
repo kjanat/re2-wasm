@@ -20,4 +20,6 @@ interface Re2Module {
   ): number;
 }
 
-export default function createRe2Module(): Promise<Re2Module>;
+export default function createRe2Module(options?: {
+  wasmBinary?: Uint8Array;
+}): Promise<Re2Module>;
