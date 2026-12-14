@@ -43,11 +43,17 @@ symbol unavailable in that runtime.
 
 ### Dynamic patterns from JSON
 
-Each pass parsed a [dprint preset](https://github.com/kjanat/kjanat/blob/246a535474c88372a768d15b4cb349ec532a75c9/configs/renovate/dprint-plugins.json),
-compiled its patterns, and extracted the same 20 results from four JSON/JSONC
-files totaling 6,469 bytes. The table reports medians from 15 processes per
-engine and runtime. The first pass starts after imports and file reads. Warm
-passes still compile the patterns on every pass.
+Each timed pass parsed a Renovate JSON config containing two regex patterns.
+One finds npm plugin references and the other finds WebAssembly plugin URLs
+in settings for the dprint code formatter. The benchmark compiled both patterns
+for each input file and extracted the same 20 plugin names and versions across
+`dprint.jsonc`, `configs/dprint.biome.json`, `configs/dprint.exec.json`, and
+`configs/dprint.remote.json` (6,469 bytes total).
+[Renovate config](https://github.com/kjanat/kjanat/blob/246a535474c88372a768d15b4cb349ec532a75c9/configs/renovate/dprint-plugins.json)
+
+The table reports medians from 15 processes per engine and runtime. Timing
+starts after module imports and file reads. Warm passes parse the JSON and
+compile the patterns again.
 
 | Engine | Node first pass (ms) | Node warm (ms) | Bun first pass (ms) | Bun warm (ms) |
 | --- | ---: | ---: | ---: | ---: |
