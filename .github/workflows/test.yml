@@ -25,11 +25,21 @@ jobs:
         with: { node-version: '${{ matrix.node }}' }
       - uses: kjanat/actions-shells@v0.3.0
       - run: npm test
-      - run: npm pack --ignore-scripts
+      - name: Rebuild the missing WASM binary before packing
+        run: |
+          rm build/wasm/re2.wasm
+          cmake --build --preset wasm
+          test -s build/wasm/re2.wasm
+          npm pack --ignore-scripts
         # Actions writes the Node step to RUNNER_TEMP. ESM resolves imports from that file.
       - name: Install the packed module beside the verification script
         run: npm install --ignore-scripts --prefix "${RUNNER_TEMP}"
           "${PWD}/"*.tgz
+      - name: Run a bundled Node consumer
+        run: |
+          cp test/consumer.mjs "${RUNNER_TEMP}/"
+          node_modules/.bin/esbuild "${RUNNER_TEMP}/consumer.mjs" --bundle --platform=node --format=esm --outfile="${RUNNER_TEMP}/dist/app.mjs"
+          node "${RUNNER_TEMP}/dist/app.mjs"
       - name: Check the installed TypeScript declarations
         run: |
           cp test/consumer.mts "${RUNNER_TEMP}/"
@@ -53,7 +63,7 @@ jobs:
       - name: Verify the packed package in Chromium
         if: matrix.node == 24
         env:
-          RE2_TEST_PACKAGE: ${{ runner.temp }}/node_modules/@kjanat/re2-wasm
+          RE2_TEST_ROOT: ${{ runner.temp }}
         run: |
           node_modules/.bin/playwright install --with-deps --only-shell chromium
           npm run test:browser

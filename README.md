@@ -177,7 +177,12 @@ npm install @kjanat/re2-wasm
 The package runs in modern browsers, module workers, Node.js 22 or newer, and
 Bun. Both entry points load the same standalone `build/wasm/re2.wasm` file.
 In a browser, resolve the npm import with a bundler or an import map and serve
-the WASM asset with `Content-Type: application/wasm`.
+the WASM asset with `Content-Type: application/wasm`. Vite emits the asset
+automatically in production builds.
+
+For Node.js ESM bundles, deploy `@kjanat/re2-wasm` as a runtime dependency
+alongside the bundle. The Node loader resolves the binary from the installed
+package, so copying the JavaScript bundle alone is insufficient.
 
 The ES module loads WebAssembly once during import. As soon as the import
 resolves, you can construct expressions and use them synchronously with
