@@ -1,11 +1,30 @@
 # Changelog
 
-## [1.1.0](https://github.com/google/re2-wasm/compare/v1.0.2...v1.1.0) (2022-11-30)
+## 1.1.1
 
+* The npm package now includes `CHANGELOG.md` with the release history of this fork and the original Google package.
+* Updated the [README examples](https://github.com/kjanat/re2-wasm/pull/6) to use `const` and standalone ES module imports. The examples show how to handle unsupported patterns and compare captures with JavaScript’s `RegExp`.
+* Switched npm releases to trusted publishing with GitHub Actions OIDC. The release workflow no longer requests an npm token.
 
-### Features
+## [1.1.0](https://www.npmjs.com/package/@kjanat/re2-wasm/v/1.1.0) (2026-12-14)
 
-* Add support for String.prototype.matchAll() ([f8dfe27](https://github.com/google/re2-wasm/commit/f8dfe27716747914585482f6b70f353b2f2507ce))
+`kjanat` published `@kjanat/re2-wasm` on npm for the first time. The last npm release of the original [`re2-wasm`](https://www.npmjs.com/package/re2-wasm) package was 1.0.2.
+
+### Migrating from `re2-wasm`
+
+* Use Node.js 22 or newer and import `{ RE2 }` from `@kjanat/re2-wasm`. The package ships as an ES module and initializes WebAssembly once during import. Construction and matching remain synchronous. ([#4](https://github.com/kjanat/re2-wasm/pull/4))
+
+### WebAssembly and matching
+
+* Included upstream’s [support for `String.prototype.matchAll()`](https://github.com/google/re2-wasm/commit/f8dfe27716747914585482f6b70f353b2f2507ce).
+* Reused the UTF-8 input buffer across matches so repeated calls on the same string avoid encoding and copying it again. ([#1](https://github.com/kjanat/re2-wasm/pull/1))
+* Corrected UTF-16 match offsets after characters such as emoji. Zero-width matches now advance by a full Unicode code point.
+* Fixed sticky matching with invalid or out-of-range `lastIndex` values.
+* Replaced the Makefile and RE2 submodule with a CMake build that pins RE2 and Abseil. The npm package includes the compiled WebAssembly module.
+
+---
+
+## Earlier npm releases of `re2-wasm`
 
 ### [1.0.2](https://www.github.com/google/re2-wasm/compare/v1.0.1...v1.0.2) (2021-09-14)
 
