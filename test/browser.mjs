@@ -39,19 +39,18 @@ test('imports the package in Chromium and a module worker', { timeout: 30_000 },
   assert.ok(WebAssembly.validate(wasm), 'The standalone WASM artifact must be usable');
 
   const { page, url } = await serve(t, pages);
-  const wasmResponse = page.waitForResponse(response =>
-    response.url().endsWith(wasmPath) && response.ok()
-  );
   await page.goto(url);
-
-  const matches = await page.evaluate(async () => {
-    const { RE2 } = await import('@kjanat/re2-wasm');
-    return [...'😀a a'.matchAll(new RE2('(?<letter>a)', 'gu'))].map(
-      match => [match.index, match.groups.letter]
-    );
-  });
+  const [wasmResponse, matches] = await Promise.all([
+    page.waitForResponse(response => response.url().endsWith(wasmPath) && response.ok()),
+    page.evaluate(async () => {
+      const { RE2 } = await import('@kjanat/re2-wasm');
+      return [...'😀a a'.matchAll(new RE2('(?<letter>a)', 'gu'))].map(
+        match => [match.index, match.groups.letter]
+      );
+    }),
+  ]);
   assert.deepEqual(matches, [[2, 'a'], [4, 'a']]);
-  assert.deepEqual(await (await wasmResponse).body(), wasm);
+  assert.deepEqual(await wasmResponse.body(), wasm);
 
   const workerMatch = await page.evaluate(() => new Promise((resolve, reject) => {
     const worker = new Worker('/worker.js', { type: 'module' });
@@ -100,11 +99,19 @@ async function serve(t, pages) {
     res.writeHead(200, { 'Content-Type': type }).end(body);
   });
   server.listen(0, '127.0.0.1');
-  t.after(() => new Promise(resolve => server.close(resolve)));
+  let browser;
+  t.after(async () => {
+    try {
+      await browser?.close();
+    } finally {
+      const closed = new Promise(resolve => server.close(resolve));
+      server.closeAllConnections();
+      await closed;
+    }
+  });
   await once(server, 'listening');
 
-  const browser = await chromium.launch();
-  t.after(() => browser.close());
+  browser = await chromium.launch();
   const page = await browser.newPage();
   return { page, url: `http://127.0.0.1:${server.address().port}` };
 }
