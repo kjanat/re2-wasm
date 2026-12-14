@@ -49,3 +49,10 @@ set_target_properties(re2_wasm PROPERTIES
   SUFFIX .mjs
   RUNTIME_OUTPUT_DIRECTORY "${package_wasm_dir}"
 )
+
+# Emscripten emits the binary alongside the loader in the same link step.
+add_custom_command(TARGET re2_wasm POST_BUILD
+  BYPRODUCTS "${package_wasm_dir}/re2.wasm"
+  COMMAND "${CMAKE_COMMAND}" -E sha256sum "${package_wasm_dir}/re2.wasm"
+  VERBATIM
+)

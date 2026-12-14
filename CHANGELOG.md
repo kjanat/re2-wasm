@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+* Export the standalone binary as `@kjanat/re2-wasm/re2.wasm` and bundle the shared JavaScript loader with tsdown.
+* Resolve the WASM binary from the installed package when bundling Node.js applications with esbuild.
+* Regenerate a missing WASM binary on incremental builds before packing.
+
 ## [1.4.0] - 2026-12-14
 
 * Ship one standalone WASM binary. Browsers fetch it, and Node.js and Bun load the same file from the installed package.
