@@ -3,7 +3,7 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
 
 permissions:
@@ -29,7 +29,7 @@ jobs:
       - name: Verify the published package layout
         run: |
           scratch="$(mktemp -d)"
-          npm install --ignore-scripts --prefix "$scratch" "$PWD/"*.tgz
+          npm install --ignore-scripts --prefix "${scratch}" "${PWD}/"*.tgz
           cd "$scratch"
           node -e "if (!new (require('re2-wasm').RE2)('x', 'u').test('x')) process.exit(1)"
           node --input-type=module -e "import { RE2 } from 're2-wasm'; if (!new RE2('x', 'u').test('x')) process.exit(1)"
