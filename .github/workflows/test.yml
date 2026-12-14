@@ -40,3 +40,17 @@ jobs:
           import { RE2 } from '@kjanat/re2-wasm';
           assert.equal(new RE2('x', 'u').test('x'), true);
           assert.equal('xx'.replace(new RE2('x', 'gu'), 'a'), 'aa');
+      - uses: oven-sh/setup-bun@v2
+        if: matrix.node == 24
+      - name: Verify the packed package in Bun
+        if: matrix.node == 24
+        working-directory: ${{ runner.temp }}
+        run: |
+          bun -e "import { strictEqual } from 'node:assert'; import { RE2 } from '@kjanat/re2-wasm'; strictEqual(new RE2('x', 'u').test('x'), true)"
+      - name: Verify the packed package in Chromium
+        if: matrix.node == 24
+        env:
+          RE2_TEST_PACKAGE: ${{ runner.temp }}/node_modules/@kjanat/re2-wasm
+        run: |
+          node_modules/.bin/playwright install --with-deps --only-shell chromium
+          npm run test:browser

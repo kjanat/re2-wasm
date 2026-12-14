@@ -60,43 +60,7 @@ passes still compile the patterns on every pass.
 ### Precompiled patterns
 
 Each cell shows **Node / Bun**. The search rows use `error-[0-9]{3}` with half
-the strings matching. The successful match and near miss rows use `^(a+)+# @kjanat/re2-wasm [![NPM Version](https://img.shields.io/npm/v/@kjanat/re2-wasm?logo=npm&labelColor=CB3837&color=black)](https://npm.im/@kjanat/re2-wasm)
-
-**This is not an officially supported Google product.**
-
-This README is modified from the node-re2 README, licensed under The "New" BSD License
-
-This project provides bindings for [RE2](https://github.com/google/re2):
-fast, safe alternative to backtracking regular expression engines written by [Russ Cox](http://swtch.com/~rsc/).
-To learn more about RE2, start with an overview
-[Regular Expression Matching in the Wild](http://swtch.com/~rsc/regexp/regexp3.html). More resources can be found
-at his [Implementing Regular Expressions](http://swtch.com/~rsc/regexp/) page.
-
-`RE2`'s regular expression language is almost a superset of what is provided by `RegExp`
-(see [Syntax](https://github.com/google/re2/wiki/Syntax)),
-but it lacks two features: backreferences and lookahead assertions. See below for more details.
-
-`RE2` object emulates standard `RegExp` making it a practical drop-in replacement in most cases.
-`RE2` is extended to provide `String`-based regular expression methods as well. To help to convert
-`RegExp` objects to `RE2` its constructor can take `RegExp` directly honoring all properties.
-
-## Why use re2-wasm?
-
-The built-in Node.js regular expression engine can run in exponential time with a special combination:
- - A vulnerable regular expression
- - "Evil input"
-
-This can lead to what is known as a [Regular Expression Denial of Service (ReDoS)](https://www.owasp.org/index.php/Regular_expression_Denial_of_Service_-_ReDoS).
-To tell if your regular expressions are vulnerable, you might try the one of these projects:
- - [rxxr2](http://www.cs.bham.ac.uk/~hxt/research/rxxr2/)
- - [safe-regex](https://github.com/substack/safe-regex)
-
-However, neither project is perfect.
-
-re2-wasm can protect your Node.js application from ReDoS.
-re2-wasm makes vulnerable regular expression patterns safe by evaluating them in `RE2` instead of the built-in Node.js regex engine.
-
-.
+the strings matching. The successful match and near miss rows use `^(a+)+$`.
 The near miss changes the last `a` to `!`. The final row times a full global
 scan of a 63 KiB string with 100 captures. Values are warmed-up medians.
 
@@ -203,6 +167,11 @@ npm install @kjanat/re2-wasm
 ```
 
 ## How to use
+
+The same ES module runs in modern browsers, module workers, Node.js 22 or newer,
+and Bun. In a browser, resolve the npm import with a bundler or an import map.
+The WebAssembly bytes are embedded in the module, so the browser needs no
+separate WASM asset URL or Node polyfills.
 
 The ES module loads WebAssembly once during import. As soon as the import
 resolves, you can construct expressions and use them synchronously with
@@ -321,9 +290,9 @@ npm test
 npm pack
 ```
 
-CMake fetches the pinned RE2 and Abseil releases and builds an optimized
-WebAssembly module. The npm tarball includes the compiled module and
-its licenses. The package is ESM-only and installs without a compiler.
+CMake fetches the pinned RE2 and Abseil releases and embeds the compiled
+WebAssembly in the generated ES module. The npm tarball includes that module
+and the dependency licenses. The package installs without a compiler.
 
 The binding reuses one UTF-8 input buffer across calls in the same
 module instance. Repeated `exec()` calls against the same file reuse the
