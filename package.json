@@ -17,6 +17,7 @@
     ".": {
       "import": {
         "types": "./build/dist/browser.d.ts",
+        "workerd": "./build/dist/workerd.js",
         "browser": "./build/dist/browser.js",
         "node": "./build/dist/node.js",
         "default": "./build/dist/browser.js"
