@@ -325,3 +325,13 @@ The binding reuses one UTF-8 input buffer across calls in the same
 module instance. Repeated `exec()` calls against the same file reuse the
 uploaded bytes, and capture offsets are converted back to JavaScript's
 UTF-16 indexing.
+
+### Precompiled WebAssembly
+
+On runtimes that import a `WebAssembly.Module` at build time (such as
+Cloudflare Workers), pass that module to `initializeRE2` from
+`@kjanat/re2-wasm/module`. This entry point does not read the binary from
+the filesystem or fetch it over the network.
+
+Like JavaScript's `RegExp`, use the `d` flag to include exact UTF-16
+capture spans in `exec()` results, including named spans in `indices.groups`.

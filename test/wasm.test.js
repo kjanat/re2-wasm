@@ -68,3 +68,19 @@ test('sticky replacement shares lastIndex across both entry points', () => {
   assert.equal(input.replace(re, 'c'), input);
   assert.equal(re.lastIndex, 0);
 });
+
+test('reports exact indices for repeated text, astral input and unmatched groups', () => {
+  const match = new RE2('😀a(?<version>a)(?<optional>b)?', 'du').exec('😀aa');
+  assert.deepEqual([...match.indices], [[0, 4], [3, 4], undefined]);
+  assert.deepEqual(match.indices.groups.version, [3, 4]);
+  assert.equal(match.indices.groups.optional, undefined);
+  assert.equal(new RE2('a', 'u').exec('a').indices, undefined);
+});
+
+test('accepts a precompiled WebAssembly module', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { initializeRE2 } = await import('@kjanat/re2-wasm/module');
+  const file = new URL(import.meta.resolve('@kjanat/re2-wasm/re2.wasm'));
+  const RE2 = await initializeRE2(await WebAssembly.compile(await readFile(file)));
+  assert.deepEqual(new RE2('(?<version>a)', 'du').exec('a').indices.groups.version, [0, 1]);
+});

@@ -38,7 +38,7 @@ target_link_options(re2_wasm PRIVATE
   -sMODULARIZE=1
   -sEXPORT_ES6=1
   -sENVIRONMENT=web,worker
-  -sINCOMING_MODULE_JS_API=wasmBinary
+  -sINCOMING_MODULE_JS_API=wasmBinary,instantiateWasm
   -sALLOW_MEMORY_GROWTH=1
   -sFILESYSTEM=0
   "-sEXPORTED_FUNCTIONS=_malloc,_free,_re2_compile,_re2_delete,_re2_error,_re2_group_count,_re2_group_name,_re2_test,_re2_match"

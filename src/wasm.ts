@@ -18,8 +18,14 @@ import createRe2Module from '../wasm/re2.mjs';
 let wasm: Awaited<ReturnType<typeof createRe2Module>>;
 let initialization: Promise<void> | undefined;
 
-export function initializeWasm(wasmBinary?: Uint8Array): Promise<void> {
-  return (initialization ??= createRe2Module({ wasmBinary }).then(module => {
+export function initializeWasm(binary?: Uint8Array | WebAssembly.Module): Promise<void> {
+  return (initialization ??= createRe2Module(binary instanceof WebAssembly.Module
+    ? { instantiateWasm(imports, receive) {
+        const instance = new WebAssembly.Instance(binary, imports);
+        receive(instance, binary);
+        return instance.exports;
+      } }
+    : { wasmBinary: binary }).then(module => {
     wasm = module;
   }));
 }
@@ -33,6 +39,7 @@ export interface InternalMatchResult {
   match: string;
   index: number;
   groups: (string | undefined)[];
+  indices?: ([number, number] | undefined)[];
 }
 
 function allocate(size: number): number {
@@ -138,7 +145,8 @@ export class WrappedRE2 {
     input: string,
     start: number,
     captures: boolean,
-    sticky = false
+    sticky = false,
+    withIndices = false
   ): InternalMatchResult {
     const miss = { match: '', index: -1, groups: [] };
     if (start > input.length) return miss;
@@ -158,17 +166,18 @@ export class WrappedRE2 {
     const index = inputBuffer.stringIndex(heap[base]);
     const end = inputBuffer.stringIndex(heap[base + 1]);
     const groups: (string | undefined)[] = [];
+    const spans: InternalMatchResult["indices"] = withIndices ? [[index, end]] : undefined;
     if (captures) {
       for (let i = 1; i <= this.groupCount; i++) {
         const first = heap[base + 2 * i];
         const last = heap[base + 2 * i + 1];
-        groups.push(
-          first < 0
-            ? undefined
-            : input.slice(inputBuffer.stringIndex(first), inputBuffer.stringIndex(last))
-        );
+        const span: [number, number] | undefined = first < 0
+          ? undefined
+          : [inputBuffer.stringIndex(first), inputBuffer.stringIndex(last)];
+        groups.push(span && input.slice(...span));
+        spans?.push(span);
       }
     }
-    return { match: input.slice(index, end), index, groups };
+    return { match: input.slice(index, end), index, groups, indices: spans };
   }
 }

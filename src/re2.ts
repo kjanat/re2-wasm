@@ -18,12 +18,16 @@ import { WrappedRE2, type InternalMatchResult } from './wasm.js';
 export interface RE2ExecArray extends Array<string | undefined> {
   index: number;
   input: string;
+  indices?: ([number, number] | undefined)[] & {
+    groups?: Record<string, [number, number] | undefined>;
+  };
   groups?: {
     [key: string]: string;
   };
 }
 
 export interface RE2MatchArray extends Array<string | undefined> {
+  indices?: RE2ExecArray['indices'];
   index?: number;
   input?: string;
   groups?: {
@@ -154,6 +158,7 @@ function escapeRegExp(pattern: string): string {
 /* This class should implement the RegExp interface, but it can't because of
  * https://github.com/microsoft/TypeScript/issues/42307 */
 export class RE2 {
+  private _hasIndices = false;
   private _global = false;
   private _ignoreCase = false;
   private _multiline = false;
@@ -187,6 +192,9 @@ export class RE2 {
     flags = flags ?? '';
     for (const flag of flags) {
       switch (flag) {
+        case 'd':
+          this._hasIndices = true;
+          break;
         case 'g':
           this._global = true;
           break;
@@ -245,6 +253,7 @@ export class RE2 {
   }
   get flags() {
     return (
+      (this._hasIndices ? 'd' : '') +
       (this._global ? 'g' : '') +
       (this._ignoreCase ? 'i' : '') +
       (this._multiline ? 'm' : '') +
@@ -252,6 +261,9 @@ export class RE2 {
       (this._unicode ? 'u' : '') +
       (this._sticky ? 'y' : '')
     );
+  }
+  get hasIndices() {
+    return this._hasIndices;
   }
   get global() {
     return this._global;
@@ -302,7 +314,7 @@ export class RE2 {
       input = input + '';
     }
     const startIndex = this.getMaybeStickyIndex();
-    const match = this.wrapper.match(input, startIndex, true, this._sticky);
+    const match = this.wrapper.match(input, startIndex, true, this._sticky, this._hasIndices);
     this.maybeUpdateLastIndex(match);
     if (match.index < 0) {
       return null;
@@ -313,6 +325,15 @@ export class RE2 {
     const groups = this.getNamedGroups(match);
     if (Object.keys(groups).length > 0) {
       result.groups = groups;
+    }
+    if (match.indices) {
+      result.indices = match.indices;
+      const names = Object.entries(this.namedGroups);
+      if (names.length) {
+        const named: NonNullable<NonNullable<RE2ExecArray['indices']>['groups']> = Object.create(null);
+        for (const [name, number] of names) named[name] = match.indices[number];
+        result.indices.groups = named;
+      }
     }
     return result;
   }
@@ -352,20 +373,7 @@ export class RE2 {
       }
       return result.length === 0 ? null : result;
     } else {
-      const startIndex = this.getMaybeStickyIndex();
-      const match = this.wrapper.match(input, startIndex, true, this._sticky);
-      this.maybeUpdateLastIndex(match);
-      if (match.index < 0) {
-        return null;
-      }
-      const result: RE2MatchArray = [match.match, ...match.groups];
-      result.index = match.index;
-      result.input = input;
-      const groups = this.getNamedGroups(match);
-      if (Object.keys(groups).length > 0) {
-        result.groups = groups;
-      }
-      return result;
+      return this.exec(input);
     }
   }
 

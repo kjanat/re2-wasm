@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'tsdown';
 
 export default defineConfig({
-  entry: ['src/browser.ts', 'src/node.ts'],
+  entry: ['src/browser.ts', 'src/node.ts', 'src/module.ts'],
   alias: { '../wasm/re2.mjs': resolve('build/wasm/re2.mjs') },
   outDir: 'build/dist',
   target: 'es2022',

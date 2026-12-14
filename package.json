@@ -22,6 +22,10 @@
         "default": "./build/dist/browser.js"
       }
     },
+    "./module": {
+      "types": "./build/dist/module.d.ts",
+      "import": "./build/dist/module.js"
+    },
     "./package.json": "./package.json",
     "./re2.wasm": "./build/dist/re2.wasm"
   },
