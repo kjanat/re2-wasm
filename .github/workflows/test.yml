@@ -63,12 +63,13 @@ jobs:
           assert.ok(WebAssembly.validate(await readFile(binary)));
           assert.equal(new RE2('x', 'u').test('x'), true);
           assert.equal('xx'.replace(new RE2('x', 'gu'), 'a'), 'aa');
-      - name: Run the packed precompiled module in workerd
+      - name: Verify the packed root import in workerd
         if: matrix.node == 24
         run: |
           cp test/workerd.{mjs,capnp} "${RUNNER_TEMP}/"
           node_modules/.bin/esbuild "${RUNNER_TEMP}/workerd.mjs" --bundle --format=esm \
-            --loader:.wasm=copy --asset-names='[name]' --outfile="${RUNNER_TEMP}/worker.mjs"
+            --conditions=workerd,browser,node --loader:.wasm=copy --asset-names='[name]' \
+            --outfile="${RUNNER_TEMP}/worker.mjs"
           node_modules/.bin/workerd test "${RUNNER_TEMP}/workerd.capnp"
       - uses: oven-sh/setup-bun@v2
         if: matrix.node == 24

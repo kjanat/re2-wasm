@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+* Import `RE2` directly from `@kjanat/re2-wasm` in Cloudflare Workers. Wrangler and the Cloudflare Vite plugin select the bundled WebAssembly module automatically.
+
 ## [1.6.0] - 2026-12-14
 
 * Initialize RE2 with a precompiled WebAssembly module via `@kjanat/re2-wasm/module` in runtimes such as Cloudflare Workers.

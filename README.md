@@ -174,8 +174,8 @@ npm install @kjanat/re2-wasm
 
 ## How to use
 
-The package runs in modern browsers, module workers, Node.js 22 or newer, and
-Bun. Both entry points load the same standalone WebAssembly binary.
+The package runs in modern browsers, module workers, Cloudflare Workers,
+Node.js 22 or newer, and Bun. All entry points share one WebAssembly binary.
 In a browser, resolve the npm import with a bundler or an import map and serve
 the WASM asset with `Content-Type: application/wasm`. Vite emits the asset
 automatically in production builds.
@@ -326,11 +326,29 @@ module instance. Repeated `exec()` calls against the same file reuse the
 uploaded bytes, and capture offsets are converted back to JavaScript's
 UTF-16 indexing.
 
-### Precompiled WebAssembly
+### Cloudflare Workers
 
-In Cloudflare Workers, import the compiled binary and initialize RE2 at module
-scope. The `/module` entry point uses the supplied module without reading a
-file or fetching the binary.
+Use the regular package import with Wrangler or the Cloudflare Vite plugin.
+Both select the `workerd` entry point, which instantiates the bundled
+WebAssembly module without fetching or compiling it at runtime.
+
+```js
+import { RE2 } from '@kjanat/re2-wasm';
+
+const pattern = new RE2('(?<version>[0-9]+)', 'du');
+
+export default {
+  fetch(request) {
+    const match = pattern.exec(new URL(request.url).pathname);
+    return Response.json(match?.groups?.version ?? null);
+  },
+};
+```
+
+### Explicit initialization
+
+If your runtime supplies a precompiled `WebAssembly.Module` and you want to
+control initialization, pass it to the separate `/module` entry point.
 
 ```js
 import { initializeRE2 } from '@kjanat/re2-wasm/module';
