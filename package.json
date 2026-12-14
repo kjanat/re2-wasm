@@ -1,6 +1,6 @@
 {
   "name": "@kjanat/re2-wasm",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "sideEffects": false,
   "description": "Google's RE2 regular expression engine compiled to WebAssembly",
   "keywords": [

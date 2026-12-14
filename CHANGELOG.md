@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-14
+
 * Import `RE2` directly from `@kjanat/re2-wasm` in Cloudflare Workers. Wrangler and the Cloudflare Vite plugin select the bundled WebAssembly module automatically.
 
 ## [1.6.0] - 2026-12-14
@@ -80,7 +82,8 @@
 
 * initial release ([65d7c80](https://www.github.com/google/re2-wasm/commit/65d7c805511af0d95e3252bb7933020cbe7b0d12))
 
-[Unreleased]: https://github.com/kjanat/re2-wasm/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/kjanat/re2-wasm/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/kjanat/re2-wasm/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/kjanat/re2-wasm/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/kjanat/re2-wasm/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/kjanat/re2-wasm/compare/v1.3.0...v1.4.0
