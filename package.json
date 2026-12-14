@@ -28,6 +28,7 @@
     "build/src/*.d.ts",
     "build/src/*.js.map",
     "build/wasm/re2.mjs",
+    "build/wasm/re2.wasm",
     "build/wasm/LICENSE-*"
   ],
   "scripts": {

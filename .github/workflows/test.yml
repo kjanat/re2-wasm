@@ -23,6 +23,7 @@ jobs:
       - run: npm run build
       - uses: actions/setup-node@v7
         with: { node-version: '${{ matrix.node }}' }
+      - uses: kjanat/actions-shells@v0.3.0
       - run: npm test
       - run: npm pack --ignore-scripts
         # Actions writes the Node step to RUNNER_TEMP. ESM resolves imports from that file.
@@ -34,7 +35,7 @@ jobs:
           cp test/consumer.mts "${RUNNER_TEMP}/"
           node_modules/.bin/tsc --ignoreConfig --noEmit --strict --module nodenext --target es2022 "${RUNNER_TEMP}/consumer.mts"
       - name: Verify the published package layout
-        shell: /usr/bin/env node {0}
+        shell: actions-shell node {0}
         run: |
           import assert from 'node:assert/strict';
           import { RE2 } from '@kjanat/re2-wasm';
@@ -44,9 +45,11 @@ jobs:
         if: matrix.node == 24
       - name: Verify the packed package in Bun
         if: matrix.node == 24
-        working-directory: ${{ runner.temp }}
+        shell: actions-shell bun {0}
         run: |
-          bun -e "import { strictEqual } from 'node:assert'; import { RE2 } from '@kjanat/re2-wasm'; strictEqual(new RE2('x', 'u').test('x'), true)"
+          import { strictEqual } from 'node:assert';
+          import { RE2 } from '@kjanat/re2-wasm';
+          strictEqual(new RE2('x', 'u').test('x'), true);
       - name: Verify the packed package in Chromium
         if: matrix.node == 24
         env:

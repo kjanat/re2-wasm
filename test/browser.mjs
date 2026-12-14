@@ -24,6 +24,9 @@ for (const path of [entry, '/build/src/wasm.js', '/build/wasm/re2.mjs']) {
 }
 
 test('imports the package in Chromium and a module worker', { timeout: 30_000 }, async t => {
+  const wasm = await readFile(resolve(packageDir, 'build/wasm/re2.wasm'));
+  assert.ok(WebAssembly.validate(wasm), 'The standalone WASM artifact must be usable');
+
   const server = createServer((req, res) => {
     const page = pages.get(req.url);
     if (!page) {

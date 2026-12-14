@@ -51,3 +51,13 @@ set_target_properties(re2_wasm PROPERTIES
   SUFFIX .mjs
   RUNTIME_OUTPUT_DIRECTORY "${package_wasm_dir}"
 )
+
+find_program(NODE_EXECUTABLE node REQUIRED NO_CMAKE_FIND_ROOT_PATH)
+set(export_wasm "${CMAKE_CURRENT_SOURCE_DIR}/scripts/export-wasm.mjs")
+set_property(TARGET re2_wasm APPEND PROPERTY LINK_DEPENDS "${export_wasm}")
+add_custom_command(TARGET re2_wasm POST_BUILD
+  BYPRODUCTS "${package_wasm_dir}/re2.wasm"
+  COMMAND "${NODE_EXECUTABLE}" "${export_wasm}"
+    "$<TARGET_FILE:re2_wasm>" "${package_wasm_dir}/re2.wasm"
+  VERBATIM
+)

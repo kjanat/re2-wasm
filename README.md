@@ -290,9 +290,9 @@ npm test
 npm pack
 ```
 
-CMake fetches the pinned RE2 and Abseil releases and embeds the compiled
-WebAssembly in the generated ES module. The npm tarball includes that module
-and the dependency licenses. The package installs without a compiler.
+CMake fetches the pinned RE2 and Abseil releases and builds an optimized
+WebAssembly module. The npm tarball includes the compiled module and
+its licenses. The package is ESM-only and installs without a compiler.
 
 The binding reuses one UTF-8 input buffer across calls in the same
 module instance. Repeated `exec()` calls against the same file reuse the
