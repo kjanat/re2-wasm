@@ -1,6 +1,6 @@
 {
   "name": "@kjanat/re2-wasm",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Google's RE2 regular expression engine compiled to WebAssembly",
   "keywords": [
     "regexp",
@@ -22,6 +22,7 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "CHANGELOG.md",
     "build/src/*.js",
     "build/src/*.d.ts",
     "build/src/*.js.map",

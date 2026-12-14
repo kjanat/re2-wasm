@@ -38,7 +38,6 @@ jobs:
         uses: kjanat/beepboop/actions/publish@v1
         with:
           execution-id: ${{ steps.beepboop.outputs.execution-id }}
-          credential-env: '{"NODE_AUTH_TOKEN":"npm-token"}'
       - id: beepboop_token
         uses: kjanat/beepboop/actions/token@v1
         with:
