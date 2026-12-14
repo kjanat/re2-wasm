@@ -1,0 +1,38 @@
+{
+  "$schema": "https://beepboop.kjanat.dev/schema/v1.json",
+  "extends": ["beepboop:default"],
+  "streams": {
+    "main": {
+      "packages": ["pkg:npm/%40kjanat/re2-wasm"],
+      "mustPublish": ["pkg:npm/%40kjanat/re2-wasm"],
+      "packageTags": ["pkg:npm/%40kjanat/re2-wasm"],
+      "credentials": ["npm-token"],
+      "release": {
+        "publishWhen": "version-commit-pushed",
+        "workflow": {
+          "setup": {
+            "job": "release",
+            "commands": "beepboop publish",
+            "credentials": { "NODE_AUTH_TOKEN": "npm-token" },
+            "tagPrefix": "v"
+          },
+          "file": "release-kjanat-re2-wasm.yml",
+          "ref": "master",
+          "publications": [
+            "pkg:npm/%40kjanat/re2-wasm",
+            "github-release:kjanat/re2-wasm"
+          ],
+          "refs": {
+            "phase": "version",
+            "prefix": "v"
+          }
+        }
+      },
+      "prepare": {
+        "versionLands": "via-direct-commit"
+      },
+      "startFrom": []
+    }
+  },
+  "managers": ["github-release", "npm", "workflow"]
+}

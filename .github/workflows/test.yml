@@ -21,7 +21,6 @@ jobs:
         with: { version: '7.0.4' } # emsdk
       - run: npm install --ignore-scripts
       - run: npm run build
-        env: { CMAKE_BUILD_PARALLEL_LEVEL: 3 }
       - uses: actions/setup-node@v7
         with: { node-version: '${{ matrix.node }}' }
       - run: npm test
