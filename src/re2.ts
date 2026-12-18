@@ -314,12 +314,16 @@ export class RE2 {
     if (typeof input !== 'string') {
       input = input + '';
     }
-    const startIndex = this.getMaybeStickyIndex();
-    const match = this.wrapper.match(input, startIndex, true, this._sticky, this._hasIndices);
+    const match = this.matchWithCaptures(input, this.getMaybeStickyIndex());
     this.maybeUpdateLastIndex(match);
-    if (match.index < 0) {
-      return null;
-    }
+    return match.index < 0 ? null : this.toExecArray(input, match);
+  }
+
+  private matchWithCaptures(input: string, startIndex: number): InternalMatchResult {
+    return this.wrapper.match(input, startIndex, true, this._sticky, this._hasIndices);
+  }
+
+  private toExecArray(input: string, match: InternalMatchResult): RE2ExecArray {
     const result: RE2ExecArray = [match.match, ...match.groups] as RE2ExecArray;
     result.index = match.index;
     result.input = input;
@@ -381,18 +385,21 @@ export class RE2 {
   }
 
   [Symbol.matchAll](input: string): Generator<RE2MatchArray> {
-    const copy = new RE2(this);
-    copy.lastIndex = this.lastIndex;
-    input = input + '';
-    return (function* () {
-      for (;;) {
-        const match = copy.exec(input);
-        if (match === null) break;
-        yield match;
-        if (!copy.global) break;
-        if (match[0] === '') copy.lastIndex = advanceIndex(input, copy.lastIndex);
-      }
-    })();
+    // Snapshot the cursor now, before the generator's first next().
+    const startIndex = this.getMaybeStickyIndex();
+    return this.iterateMatches(input + '', startIndex);
+  }
+
+  private *iterateMatches(input: string, nextIndex: number): Generator<RE2MatchArray> {
+    for (;;) {
+      const match = this.matchWithCaptures(input, nextIndex);
+      if (match.index < 0) return;
+      yield this.toExecArray(input, match);
+      if (!this._global) return;
+      nextIndex = match.match.length
+        ? match.index + match.match.length
+        : advanceIndex(input, match.index);
+    }
   }
 
   /**

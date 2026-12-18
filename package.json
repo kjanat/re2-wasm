@@ -39,7 +39,7 @@
     "build": "npm run build:wasm && npm run build:js",
     "build:wasm": "emcmake cmake --preset wasm && cmake --build --preset wasm",
     "build:js": "tsrs --noEmit && tsdown",
-    "bench": "node bench/captures.mjs",
+    "bench": "node bench/captures.mjs && node bench/match-all.mjs",
     "test": "node third_party/node-re2/tests/tests.js && node --test test/*.test.js",
     "test:browser": "node --test test/browser.mjs",
     "clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('build', { recursive: true, force: true })\"",
