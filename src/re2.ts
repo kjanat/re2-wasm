@@ -415,6 +415,10 @@ export class RE2 {
     replacer: string | ((substring: string, ...args: any[]) => string)
   ): string {
     if (typeof replacer === 'string') {
+      // Bound searches for '>' so repeated unterminated '$<' stays linear.
+      const lastNamedEnd = replacer.includes('$<') && Object.keys(this.namedGroups).length
+        ? replacer.lastIndexOf('>')
+        : -1;
       let result = '';
       for (let i = 0; i < replacer.length; i++) {
         if (replacer[i] === '$') {
@@ -436,38 +440,38 @@ export class RE2 {
               i++;
               break;
             case '<': {
-              const endCaret = replacer.indexOf('>', i);
-              if (endCaret < 0) {
-                throw new Error('Invalid named group replacement');
+              if (i >= lastNamedEnd) {
+                result += '$';
+                break;
               }
-              const groupName = replacer.substring(i + 2, endCaret);
-              if (groupName in this.namedGroups) {
-                result += match.groups[this.namedGroups[groupName] - 1] ?? '';
-              }
-              i = endCaret;
+              const end = replacer.indexOf('>', i + 2);
+              const name = replacer.slice(i + 2, end);
+              const group = this.namedGroups[name];
+              if (group !== undefined) result += match.groups[group - 1] ?? '';
+              i = end;
               break;
             }
             default: {
-              let groupNum: number;
-              if ('123456789'.includes(replacer[i + 1])) {
-                if ('0123456789'.includes(replacer[i + 2])) {
-                  // Subtract 1 because groups are 1-indexed in replacement strings
-                  groupNum =
-                    Number.parseInt(replacer.substring(i + 1, i + 3)) - 1;
-                  i += 2;
-                } else {
-                  // Subtract 1 because groups are 1-indexed in replacement strings
-                  groupNum = Number.parseInt(replacer[i + 1]) - 1;
-                  i++;
+              const first = replacer[i + 1];
+              const second = replacer[i + 2];
+              if (first >= '0' && first <= '9') {
+                // Prefer $nn (including $01), then try $n and leave the next digit literal.
+                if (second >= '0' && second <= '9') {
+                  const pair = Number(first + second);
+                  if (pair > 0 && pair <= match.groups.length) {
+                    result += match.groups[pair - 1] ?? '';
+                    i += 2;
+                    break;
+                  }
                 }
-              } else {
-                throw new Error('Invalid replacement string');
+                const group = Number(first);
+                if (group > 0 && group <= match.groups.length) {
+                  result += match.groups[group - 1] ?? '';
+                  i++;
+                  break;
+                }
               }
-              if (groupNum < match.groups.length) {
-                result += match.groups[groupNum] ?? '';
-              } else {
-                result += '$' + groupNum;
-              }
+              result += '$';
             }
           }
         } else {
