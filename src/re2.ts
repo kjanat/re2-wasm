@@ -385,9 +385,9 @@ export class RE2 {
   }
 
   [Symbol.matchAll](input: string): Generator<RE2MatchArray> {
-    // Snapshot the cursor now, before the generator's first next().
-    const startIndex = this.getMaybeStickyIndex();
-    return this.iterateMatches(input + '', startIndex);
+    // Input coercion can change lastIndex. Snapshot it before the first next().
+    const text = `${input}`;
+    return this.iterateMatches(text, this.getMaybeStickyIndex());
   }
 
   private *iterateMatches(input: string, nextIndex: number): Generator<RE2MatchArray> {
