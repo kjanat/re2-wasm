@@ -4,6 +4,7 @@
 
 * `matchAll` now reuses the compiled RE2 program, reducing memory use and speeding up repeated scans. Each iterator keeps its own position and leaves the original expression’s `lastIndex` unchanged. ([#26](https://github.com/kjanat/re2-wasm/pull/26))
 * `replace` now preserves missing numbered references and literal dollar signs in text such as `${{ inputs.tag }}`. Numbered and named references follow JavaScript replacement rules. ([#25](https://github.com/kjanat/re2-wasm/issues/25))
+* `matchAll` now converts the input to a string before reading `lastIndex`, matching native `RegExp` when conversion changes the starting position.
 
 ## [1.7.0] - 2026-12-14
 

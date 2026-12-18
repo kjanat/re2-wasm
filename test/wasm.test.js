@@ -131,3 +131,58 @@ test('direct matchAll respects sticky and non-global flags', () => {
   assert.deepEqual([...re[Symbol.matchAll]('aba')], []);
   assert.equal(re.lastIndex, 1);
 });
+
+test('matchAll coerces input before reading lastIndex like native RegExp', () => {
+  function scan(Pattern) {
+    const re = new Pattern('a', 'gu');
+    const events = [];
+    const iterator = re[Symbol.matchAll]({
+      [Symbol.toPrimitive](hint) {
+        events.push(hint);
+        re.lastIndex = {
+          valueOf() {
+            events.push('lastIndex');
+            return 1;
+          },
+        };
+        return 'aa';
+      },
+    });
+    const beforeNext = [...events];
+    re.lastIndex = 0;
+    return { beforeNext, indices: [...iterator].map(match => match.index), events };
+  }
+
+  assert.deepEqual(scan(RE2), scan(RegExp));
+});
+
+test('matchAll survives exec growing the shared input buffer like native RegExp', () => {
+  function scan(Pattern) {
+    const re = new Pattern('(?<letter>a)(b)?', 'dgu');
+    const iterator = '😀ab😀a'.matchAll(re);
+    const first = iterator.next().value;
+    const intervening = re.exec('z'.repeat(512 * 1024) + 'a');
+    const afterExec = re.lastIndex;
+    const second = iterator.next().value;
+    const done = iterator.next().done;
+
+    // Read retained results only after both calls have reused the match scratch.
+    function describe(match) {
+      return {
+        index: match.index,
+        captures: [...match],
+        letter: match.groups.letter,
+        indices: [...match.indices],
+        letterIndex: match.indices.groups.letter,
+      };
+    }
+    return {
+      matches: [first, intervening, second].map(describe),
+      afterExec,
+      done,
+      lastIndex: re.lastIndex,
+    };
+  }
+
+  assert.deepEqual(scan(RE2), scan(RegExp));
+});
