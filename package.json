@@ -52,7 +52,7 @@
     "@types/node": "^26.0.0",
     "esbuild": "0.28.2",
     "heya-unit": "0.3.0",
-    "playwright": "1.66.0",
+    "playwright": "1.66.1",
     "tsdown": "0.23.10",
     "tsrs": "7.1.0-rc.4",
     "vite": "8.4.3",
