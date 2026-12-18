@@ -11,6 +11,8 @@ permissions:
 
 jobs:
   changelog:
+    permissions:
+      pull-requests: read
     if: github.event_name == 'pull_request' && github.event.pull_request.user.type != 'Bot'
     runs-on: ubuntu-latest
     steps:
@@ -18,17 +20,13 @@ jobs:
         uses: actions/github-script@v9
         with:
           script: |
-            async function changelog(tree_sha) {
-              const { data } = await github.rest.git.getTree({ ...context.repo, tree_sha });
-              return data.tree.find(entry => entry.path === 'CHANGELOG.md');
-            }
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              ...context.repo,
+              pull_number: context.issue.number,
+              per_page: 100,
+            });
 
-            // Compare the base with GitHub's proposed merge, including changes from forks.
-            const [base, merged] = await Promise.all([
-              changelog(context.payload.pull_request.base.sha),
-              changelog(context.sha),
-            ]);
-            if (!merged?.mode.startsWith('100') || !merged.size || merged.sha === base?.sha) {
+            if (!files.some(file => file.filename === 'CHANGELOG.md' && file.status === 'modified')) {
               core.setFailed('Add an entry under [Unreleased] in CHANGELOG.md.');
             }
 
