@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+* `matchAll` now reuses the compiled RE2 program, reducing memory use and speeding up repeated scans. Each iterator keeps its own position and leaves the original expression’s `lastIndex` unchanged. ([#26](https://github.com/kjanat/re2-wasm/pull/26))
+
 ## [1.7.0] - 2026-12-14
 
 * Import `RE2` directly from `@kjanat/re2-wasm` in Cloudflare Workers. Wrangler and the Cloudflare Vite plugin select the bundled WebAssembly module automatically.
