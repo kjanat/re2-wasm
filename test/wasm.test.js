@@ -83,3 +83,51 @@ test('an explicit module cannot replace the default engine', async () => {
   await assert.rejects(initializeRE2(other), /different module/);
   assert.ok(new RE2('x', 'u').test('x'));
 });
+
+test('matchAll reuses one compiled program across hits and misses', t => {
+  // WrappedRE2 registers each successfully compiled pointer for deletion once.
+  const register = t.mock.method(FinalizationRegistry.prototype, 'register');
+  const re = new RE2('a', 'gu');
+  const compilations = () => register.mock.calls.filter(
+    ({ arguments: [target] }) => target instanceof re.wrapper.constructor
+  ).length;
+  assert.equal(compilations(), 1);
+  for (let i = 0; i < 3; i++) {
+    assert.equal([...'bbb'.matchAll(re)].length, 0);
+    assert.equal([...'aba'.matchAll(re)].length, 2);
+  }
+  assert.equal(compilations(), 1);
+});
+
+test('matchAll snapshots lastIndex and keeps interleaved cursors independent', () => {
+  const re = new RE2('(?<letter>a)(b)?', 'dgu');
+  re.lastIndex = 1;
+  const left = 'a😀ab a'.matchAll(re);
+  re.lastIndex = 0;
+  const right = 'aa'.matchAll(re);
+  re.lastIndex = 42;
+
+  const first = left.next().value;
+  assert.equal(first.index, 3);
+  assert.equal(right.next().value.index, 0);
+  const second = left.next().value;
+  assert.equal(second.index, 6);
+  assert.equal(second[2], undefined);
+  assert.equal(second.indices[2], undefined);
+  assert.equal(right.next().value.index, 1);
+  assert.equal(left.next().done, true);
+  assert.equal(right.next().done, true);
+  assert.equal(first.groups.letter, 'a');
+  assert.equal(first[2], 'b');
+  assert.deepEqual(first.indices.groups.letter, [3, 4]);
+  assert.deepEqual(first.indices[2], [4, 5]);
+  assert.equal(re.lastIndex, 42);
+});
+
+test('direct matchAll respects sticky and non-global flags', () => {
+  const re = new RE2('a', 'uy');
+  re.lastIndex = 1;
+  assert.deepEqual([...re[Symbol.matchAll]('baa')].map(m => m.index), [1]);
+  assert.deepEqual([...re[Symbol.matchAll]('aba')], []);
+  assert.equal(re.lastIndex, 1);
+});
