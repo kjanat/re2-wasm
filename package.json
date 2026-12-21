@@ -53,7 +53,7 @@
     "esbuild": "0.28.2",
     "heya-unit": "0.3.0",
     "playwright": "1.66.1",
-    "tsdown": "0.23.10",
+    "tsdown": "0.23.11",
     "tsrs": "7.1.0-rc.4",
     "vite": "8.4.4",
     "workerd": "1.20261211.1"
